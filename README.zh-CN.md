@@ -37,13 +37,13 @@ Functional是一个强大的Java工具类库，提供了多种便捷的函数式
 <dependency>
   <groupId>com.iofairy</groupId>
   <artifactId>functional</artifactId>
-  <version>0.6.1</version>
+  <version>0.7.0</version>
 </dependency>
 ```
 
 ### Gradle
 ```
-implementation 'com.iofairy:functional:0.6.1'
+implementation 'com.iofairy:functional:0.7.0'
 ```
 
 
@@ -60,6 +60,7 @@ implementation 'com.iofairy:functional:0.6.1'
   - [字符串插值（参数多时）](#字符串插值参数多时)
   - [default-value（设置默认值）](#default-value设置默认值)
   - [`${}` metachar（元字符）](#-metachar元字符)
+  - [Pipeline syntax（管道语法）](#pipeline-syntax管道语法)
   - [add-del-set](#add-del-set)
 - [📘Functional与函数式接口](#functional与函数式接口)
   - [Java函数式接口说明](#java函数式接口说明)
@@ -355,6 +356,73 @@ SI si = Tuple.of("zs", 123456).alias("NAME", "ID").toSI();
 // ${} will be parsed $
 String parse = si.$("${NAME}--$${ID}--$$$${ID}--${}{ID}--${}");   // output: zs--$123456--$$$123456--${ID}--$
 ```
+
+
+### Pipeline syntax（管道语法）  
+通过 ` | ` 分隔符在占位符内串联过滤器，支持链式调用与传参：`${name | filter1 | filter2(args)}`
+```java
+SI si = SI.of("name", "zhangsan",
+              "amount", 1234.56,
+              "date", "2026-11-29 14:30:00",
+              "phone", "13812345678");
+
+si.$("${name | upper}");                       // ZHANGSAN
+si.$("${name | upper | substr(0, 3)}");        // ZHA
+si.$("${amount | currency}");                  // ¥1,234.56
+si.$("${amount | currency('USD')}");           // $1,234.56
+si.$("${date | dt('yyyy/MM/dd HH:mm')}");      // 2026/11/29 14:30
+si.$("${phone | mask(3, 4)}");                 // 138****5678
+si.$("${name | abbr(6)}");                     // zh...n
+
+// 静态方法（按占位符顺序传参）
+SI.$("${name | upper}", "zhangsan");           // ZHANGSAN
+
+// 与默认值组合（冒号默认值同样经过过滤器链）
+si.$("${nickname: tom | cap}");                // Tom
+```
+
+**内置过滤器**（15个，默认注册在全局过滤器表）：
+
+| 过滤器 | 说明 | 示例 | 输出          |
+| --- | --- | --- |-------------|
+| dt(pattern) | 日期时间格式化（取代过时的 `:~ ` 语法） | ${date \| dt('yyyy/MM/dd')} | 2026/11/29  |
+| num([pattern]) | 数字格式化，默认 `#.##` | ${amount \| num('#,##0.0')} | 1,234.6     |
+| currency([code[, 小数位]]) | 货币格式化，默认 `CNY`，符号固定不随 Locale 漂移 | ${amount \| currency('USD')} | ¥1,235.00     |
+| url | URL 编码（UTF-8） | ${url \| url}（输入 a=b&c） | a%3Db%26c   |
+| upper / lower | 转大写 / 小写 | ${name \| upper} | ZHANGSAN    |
+| trim | 去除首尾空白 | ${s \| trim}（输入 "  a  "） | a           |
+| cap / decap | 首字母大写 / 小写 | ${name \| cap} | Zhangsan    |
+| substr(start[, end]) | 截取子串，支持负索引、越界自动收敛 | ${name \| substr(0, 3)} | zha         |
+| padLeft / padRight(length[, char]) | 左 / 右填充至指定长度，默认空格 | ${name \| padLeft(10, '0')} | 00zhangsan  |
+| abbr(maxLen[, ellipsis]) | 超长时中间省略（头尾均可见），总长恒为 maxLen，默认省略符 `...` | ${name \| abbr(6)} | zh...n      |
+| replace(old, new) | 替换所有匹配子串 | ${name \| replace('a', 'A')} | zhAngsAn    |
+| mask(head, tail[, char]) | 中间打码，默认 `*` | ${phone \| mask(3, 4)} | 138****5678 |
+
+**注册自定义过滤器**（同名覆盖，实例级 > 全局级 > 内置）：
+```java
+// 实例级注册：仅当前实例生效
+si.registerFilter("cny", (v, a) -> "¥" + v);
+si.$("${amount | cny}");        // ¥1234.56
+si.unregisterFilter("cny");     // 注销后，同名的全局/内置过滤器重新生效
+
+// 全局注册：对所有 SI 实例生效
+SI.registerGlobalFilter("cny", (v, a) -> "¥" + v);
+SI.unregisterGlobalFilter("cny");
+```
+
+**宽容与严格模式**：
+```java
+// 默认：值转换失败（dt/num/currency）原样传递；未知过滤器抛出 UndefinedFilterException
+si.setEnableFilterConvertException(true);     // 严格：值转换失败抛出 FilterConvertException
+si.setEnableUndefinedFilterException(false);  // 宽容：未知过滤器跳过，不抛异常
+```
+
+**⚠️ 特别说明**：
+- 分隔符 ` | ` **强制前后空格**：`${name|upper}` 不会被解析为管道（保持原文）
+- `||` 表示字面 `|`（SQL 风格转义），**仅占位符内部需要转义**（如默认值 `${nope: A || B}` → `A | B`）；占位符外的普通文本中 `|` 本就是普通字符，无需转义；**不支持 `\` 转义**
+- 参数使用**单引号** `'...'` 包裹（引号内零转义），也可省略引号写裸参数（到 `,` 或 `)` 为止）；**不支持引号转义**——单引号内无法再出现单引号
+- **嵌套插值不支持管道语法**：真嵌套模板（如 `${name_${lang}}`）内的 `|` 是普通字符；不含真嵌套的普通模板在嵌套模式（`setEnableNestedSI(true)`）下仍正常解析管道
+- 自定义转换过滤器可抛出 `FilterConvertException`，参与宽容/严格模式的统一处理
 
 
 ### add-del-set  

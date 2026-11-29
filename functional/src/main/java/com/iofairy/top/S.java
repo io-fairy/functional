@@ -30,6 +30,8 @@ import java.util.Collections;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static com.iofairy.validator.Preconditions.checkArgument;
+
 /**
  * Global Variables And Methods for {@link String} Operations. <br>
  * 字符串相关操作的常用变量与函数。<br>
@@ -1051,6 +1053,275 @@ public final class S {
         return str.length() <= (17 + extraLength)
                 && split[0].length() <= (15 + extraLength)
                 && Try.tcfs(() -> split[1].length(), 0) <= 9;
+    }
+
+    /**
+     * Capitalizes the first character of the input char sequence, leaving the rest unchanged. <br>
+     * 将字符串首字母转为大写，其余字符保持不变
+     *
+     * @param cs input char sequence
+     * @return the capitalized string (<b>returns</b> {@code null} if input is {@code null}; returns the input as-is if it is empty or
+     * the first character is already uppercase)
+     * @since 0.7.0
+     */
+    public static String cap(CharSequence cs) {
+        if (isEmpty(cs)) return cs == null ? null : cs.toString();
+        char first = cs.charAt(0);
+        char upper = Character.toUpperCase(first);
+        if (first == upper) return cs.toString();
+        return upper + cs.subSequence(1, cs.length()).toString();
+    }
+
+    /**
+     * Converts the first character of the input char sequence to lowercase, leaving the rest unchanged. <br>
+     * 将字符串首字母转为小写，其余字符保持不变
+     *
+     * @param cs input char sequence
+     * @return the de-capitalized string (<b>returns</b> {@code null} if input is {@code null}; returns the input as-is if it is empty or
+     * the first character is already lowercase)
+     * @since 0.7.0
+     */
+    public static String decap(CharSequence cs) {
+        if (isEmpty(cs)) return cs == null ? null : cs.toString();
+        char first = cs.charAt(0);
+        char lower = Character.toLowerCase(first);
+        if (first == lower) return cs.toString();
+        return lower + cs.subSequence(1, cs.length()).toString();
+    }
+
+    /**
+     * Returns a substring of the input char sequence.
+     * Negative indexes are supported ({@code -1} means the last character), and indexes out of range are clamped. <br>
+     * 截取字符串的子串。支持负索引（{@code -1} 表示最后一个字符），越界索引会被自动收敛到合法范围。
+     * <p><b>Examples:</b>
+     * <blockquote><pre>{@code
+     * S.substr("HelloWorld", 0, 5);    // "Hello"
+     * S.substr("HelloWorld", -4);      // "World"
+     * S.substr("HelloWorld", -4, -1);  // "Worl"
+     * S.substr("HelloWorld", 5, 100);  // "World"
+     * }</pre></blockquote>
+     *
+     * @param cs    input char sequence
+     * @param start start index (negative counted from the end)
+     * @param end   end index (exclusive, negative counted from the end)
+     * @return the substring, or an empty string when the clamped range is empty
+     * (<b>returns</b> {@code null} if input is {@code null})
+     * @since 0.7.0
+     */
+    public static String substr(CharSequence cs, int start, int end) {
+        if (cs == null) return null;
+        int len = cs.length();
+        int s = start < 0 ? len + start : start;
+        int e = end < 0 ? len + end : end;
+        s = Math.max(0, Math.min(s, len));
+        e = Math.max(0, Math.min(e, len));
+        return s >= e ? "" : cs.subSequence(s, e).toString();
+    }
+
+    /**
+     * Returns a substring from the start index to the end of the input char sequence.
+     * Negative index is supported ({@code -1} means the last character), and index out of range is clamped. <br>
+     * 截取字符串从起始索引到结尾的子串。支持负索引（{@code -1} 表示最后一个字符），越界索引会被自动收敛到合法范围。
+     * <p><b>Examples:</b>
+     * <blockquote><pre>{@code
+     * S.substr("HelloWorld", 5);    // "World"
+     * S.substr("HelloWorld", -5);   // "World"
+     * }</pre></blockquote>
+     *
+     * @param cs    input char sequence
+     * @param start start index (negative counted from the end)
+     * @return the substring, or an empty string when the clamped range is empty
+     * (<b>returns</b> {@code null} if input is {@code null})
+     * @since 0.7.0
+     */
+    public static String substr(CharSequence cs, int start) {
+        if (cs == null) return null;
+        return substr(cs, start, cs.length());
+    }
+
+    /**
+     * Pads the input char sequence with spaces on the left to the given length. <br>
+     * 在字符串左侧填充空格以达到给定的长度
+     *
+     * @param cs     input char sequence
+     * @param length final length of returned string
+     * @return the padded string (returns the input as-is if it is already longer than or equal to {@code length};
+     * <b>returns</b> {@code null} if input is {@code null})
+     * @since 0.7.0
+     */
+    public static String padLeft(CharSequence cs, int length) {
+        return padLeftChars(cs, ' ', length);
+    }
+
+    /**
+     * Pads the input char sequence with the specified char on the left to the given length. <br>
+     * 在字符串左侧填充指定字符以达到给定的长度
+     *
+     * @param cs      input char sequence
+     * @param padChar pad char
+     * @param length  final length of returned string
+     * @return the padded string (returns the input as-is if it is already longer than or equal to {@code length};
+     * <b>returns</b> {@code null} if input is {@code null})
+     * @since 0.7.0
+     */
+    public static String padLeft(CharSequence cs, char padChar, int length) {
+        return padLeftChars(cs, padChar, length);
+    }
+
+    /**
+     * Pads the input char sequence with spaces on the right to the given length. <br>
+     * 在字符串右侧填充空格以达到给定的长度
+     *
+     * @param cs     input char sequence
+     * @param length final length of returned string
+     * @return the padded string (returns the input as-is if it is already longer than or equal to {@code length};
+     * <b>returns</b> {@code null} if input is {@code null})
+     * @since 0.7.0
+     */
+    public static String padRight(CharSequence cs, int length) {
+        return padRightChars(cs, ' ', length);
+    }
+
+    /**
+     * Pads the input char sequence with the specified char on the right to the given length. <br>
+     * 在字符串右侧填充指定字符以达到给定的长度
+     *
+     * @param cs      input char sequence
+     * @param padChar pad char
+     * @param length  final length of returned string
+     * @return the padded string (returns the input as-is if it is already longer than or equal to {@code length};
+     * <b>returns</b> {@code null} if input is {@code null})
+     * @since 0.7.0
+     */
+    public static String padRight(CharSequence cs, char padChar, int length) {
+        return padRightChars(cs, padChar, length);
+    }
+
+    /**
+     * Abbreviates the input char sequence with {@code "..."} in the middle when it exceeds the max length,
+     * keeping both the head and the tail visible so that an upstream truncation can be detected.
+     * The total length of the returned string (including {@code "..."}) is exactly {@code maxLen}.
+     * When {@code maxLen} is not greater than 3 (the ellipsis cannot fit), the string is truncated
+     * directly without the ellipsis; the head keeps one more character than the tail when the kept
+     * count is odd. <br>
+     * 超长的字符串在中间追加 {@code "..."} 省略号，头尾均保留可见（便于发现字符串在源头已被截断），
+     * 返回的总长度（含省略号）正好为 {@code maxLen}；当 {@code maxLen} 不大于 3（装不下省略号）时，
+     * 直接截断，不加省略号；保留字符数为奇数时，头部比尾部多保留一个字符。
+     * <p><b>Examples:</b>
+     * <blockquote><pre>{@code
+     * S.abbr("HelloWorld", 10);   // "HelloWorld"
+     * S.abbr("HelloWorld", 8);    // "Hel...ld"
+     * S.abbr("HelloWorld", 4);    // "H..."      (only the head can be kept)
+     * S.abbr("HelloWorld", 3);    // "Hel"       (maxLen <= ellipsis length, plain truncation)
+     * }</pre></blockquote>
+     *
+     * @param cs     input char sequence
+     * @param maxLen max length of returned string
+     * @return the abbreviated string (<b>returns</b> {@code null} if input is {@code null}; returns an empty string if {@code maxLen <= 0} )
+     * @since 0.7.0
+     */
+    public static String abbr(CharSequence cs, int maxLen) {
+        return abbr(cs, maxLen, "...");
+    }
+
+    /**
+     * Abbreviates the input char sequence with the custom ellipsis in the middle when it exceeds the
+     * max length, keeping both the head and the tail visible so that an upstream truncation can be
+     * detected. The total length of the returned string (including the ellipsis) is exactly {@code maxLen}.
+     * When {@code maxLen} is not greater than the ellipsis length (the ellipsis cannot fit), the string
+     * is truncated directly without the ellipsis; the head keeps one more character than the tail when
+     * the kept count is odd, and when only one character can be kept, the head is kept and the tail is
+     * dropped. A {@code null} ellipsis falls back to {@code "..."}; an empty ellipsis means plain
+     * truncation. <br>
+     * 超长的字符串在中间追加自定义省略符，头尾均保留可见（便于发现字符串在源头已被截断），
+     * 返回的总长度（含省略符）正好为 {@code maxLen}；当 {@code maxLen} 不大于省略符长度（装不下省略符）时，
+     * 直接截断，不加省略符；保留字符数为奇数时，头部比尾部多保留一个字符；只够保留 1 个字符时，保留头部、舍弃尾部；
+     * 省略符为 {@code null} 时使用默认的 {@code "..."}，为空字符串时表示纯截断。
+     * <p><b>Examples:</b>
+     * <blockquote><pre>{@code
+     * S.abbr("HelloWorld", 8, "…");      // "Hell…rld"
+     * S.abbr("HelloWorld", 6, "……");     // "He……ld"
+     * S.abbr("HelloWorld", 2, "……");     // "He"       (maxLen <= ellipsis length, plain truncation)
+     * S.abbr("HelloWorld", 6, null);     // "He...ld"  (null falls back to "...")
+     * }</pre></blockquote>
+     *
+     * @param cs       input char sequence
+     * @param maxLen   max length of returned string
+     * @param ellipsis custom ellipsis ({@code null} falls back to {@code "..."}; an empty string means plain truncation)
+     * @return the abbreviated string (<b>returns</b> {@code null} if input is {@code null}; returns an empty string if {@code maxLen <= 0})
+     * @since 0.7.0
+     */
+    public static String abbr(CharSequence cs, int maxLen, CharSequence ellipsis) {
+        if (cs == null) return null;
+        if (maxLen <= 0) return "";
+        if (ellipsis == null) ellipsis = "...";
+        int ellipsisLen = ellipsis.length();
+        int len = cs.length();
+        if (len <= maxLen) return cs.toString();
+        // 最终长度装不下省略符时，退化为纯截断（如：maxLen=2、省略符="……"）
+        if (maxLen <= ellipsisLen) return cs.subSequence(0, maxLen).toString();
+        // 空省略符 = 纯截断（否则首尾两段直接拼接，会产生看似连续的假字符串）
+        if (ellipsisLen == 0) return cs.subSequence(0, maxLen).toString();
+        // 省略符两侧保留的字符总数；保留数为奇数时头部多留一个；只够 1 个时保留头部、舍弃尾部
+        int keep = maxLen - ellipsisLen;
+        int headKeep = (keep + 1) / 2;
+        int tailKeep = keep - headKeep;
+        return cs.subSequence(0, headKeep).toString() + ellipsis + cs.subSequence(len - tailKeep, len);
+    }
+
+    /**
+     * Masks the middle part of the input char sequence with the mask char, keeping the specified number of
+     * leading and trailing characters. When the string length is less than or equal to
+     * {@code headKeep + tailKeep}, the whole string is masked for security. <br>
+     * 对字符串中间部分用掩码字符打码，保留头部与尾部指定个数的字符；
+     * 当字符串长度小于等于 {@code headKeep + tailKeep} 时，为安全起见，整体打码。
+     * <p><b>Examples:</b>
+     * <blockquote><pre>{@code
+     * S.mask("13812345678", 3, 4);          // "138****5678"
+     * S.mask("110101199001011234", 6, 4);   // "110101********1234"
+     * S.mask("张三丰", 1, 0);                // "张**"
+     * S.mask("12345", 3, 4);                // "*****" (length <= headKeep + tailKeep, masked entirely)
+     * }</pre></blockquote>
+     *
+     * @param cs       input char sequence
+     * @param headKeep number of leading characters to keep (must be &gt;= 0)
+     * @param tailKeep number of trailing characters to keep (must be &gt;= 0)
+     * @return the masked string (<b>returns</b> {@code null} if input is {@code null}; returns an empty string if input is empty)
+     * @throws IllegalArgumentException if {@code headKeep} or {@code tailKeep} is negative
+     * @since 0.7.0
+     */
+    public static String mask(CharSequence cs, int headKeep, int tailKeep) {
+        return mask(cs, headKeep, tailKeep, '*');
+    }
+
+    /**
+     * Masks the middle part of the input char sequence with the specified mask char, keeping the specified number of
+     * leading and trailing characters. When the string length is less than or equal to
+     * {@code headKeep + tailKeep}, the whole string is masked for security. <br>
+     * 对字符串中间部分用指定掩码字符打码，保留头部与尾部指定个数的字符；
+     * 当字符串长度小于等于 {@code headKeep + tailKeep} 时，为安全起见，整体打码。
+     *
+     * @param cs       input char sequence
+     * @param headKeep number of leading characters to keep (must be &gt;= 0)
+     * @param tailKeep number of trailing characters to keep (must be &gt;= 0)
+     * @param maskChar mask char
+     * @return the masked string (<b>returns</b> {@code null} if input is {@code null}; returns an empty string if input is empty)
+     * @throws IllegalArgumentException if {@code headKeep} or {@code tailKeep} is negative
+     * @since 0.7.0
+     */
+    public static String mask(CharSequence cs, int headKeep, int tailKeep, char maskChar) {
+        if (cs == null) return null;
+        checkArgument(headKeep < 0, "Parameter `headKeep` must be >= 0, but the current value is: `${?}`! ", headKeep);
+        checkArgument(tailKeep < 0, "Parameter `tailKeep` must be >= 0, but the current value is: `${?}`! ", tailKeep);
+        int len = cs.length();
+        if (len == 0) return "";
+        if (len <= headKeep + tailKeep) return repeat(String.valueOf(maskChar), len);
+
+        StringBuilder sb = new StringBuilder(len);
+        sb.append(cs, 0, headKeep);
+        sb.append(repeat(String.valueOf(maskChar), len - headKeep - tailKeep));
+        sb.append(cs, len - tailKeep, len);
+        return sb.toString();
     }
 
 }

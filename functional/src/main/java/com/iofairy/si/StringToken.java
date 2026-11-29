@@ -15,6 +15,9 @@
  */
 package com.iofairy.si;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
  * String Token. <br>
  *
@@ -27,6 +30,12 @@ public class StringToken {
     String defaultValue;
     /** date time format pattern */
     String pattern;
+    /**
+     * 管道语法解析出的过滤器链。解析时确定、插值时只读（模板缓存共享安全）。 <br>
+     * The filter chain parsed from pipeline syntax. Determined at parse time, read-only at
+     * interpolation time (safe for shared template caches).
+     */
+    List<FilterSpec> filters = Collections.emptyList();
 
     public StringToken() {
     }
@@ -87,6 +96,14 @@ public class StringToken {
         this.pattern = pattern;
     }
 
+    public List<FilterSpec> getFilters() {
+        return filters;
+    }
+
+    public void setFilters(List<FilterSpec> filters) {
+        this.filters = filters == null ? Collections.emptyList() : filters;
+    }
+
     @Override
     public String toString() {
         return "StringToken{" +
@@ -95,6 +112,7 @@ public class StringToken {
                 ", originValue='" + originValue + '\'' +
                 ", defaultValue='" + defaultValue + '\'' +
                 ", pattern='" + pattern + '\'' +
+                ", filters=" + filters +
                 '}';
     }
 }

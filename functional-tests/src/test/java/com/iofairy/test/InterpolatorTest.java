@@ -11,9 +11,13 @@ import com.iofairy.tuple.Tuple;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -769,7 +773,12 @@ public class InterpolatorTest {
             throwException();
         } catch (Exception e) {
             System.out.println(e.getMessage());
-            assertEquals(e.getMessage(), "Cannot resolve variable `number` in \"${--${{--${number: ${number.${level}}}--${a}--${a}--${a1}--${c1}--${: }--${\". ");
+            /*
+             * 0.7.0 行为变更：占位符有冒号默认值时，优先使用冒号默认值，不再抛 UndefinedVariableException。
+             * `${number: ${number.${level}}}` 进入默认值解析后命中循环引用，
+             * 故此时抛出的异常与未开老开关时（上方断言）完全一致。
+             */
+            assertEquals(e.getMessage(), "Circular references in string interpolation of \"${--${{--${number: ${number.${level}}}--${a}--${a}--${a1}--${c1}--${: }--${\": number.1 -> c\ne -> a -> b -> ${e -> c\ne");
         }
 
     }
@@ -820,6 +829,59 @@ public class InterpolatorTest {
         result = SI.$(tpl, "127.0.0.1", null, "2025-08-15 20:30:01 [+00:00]");
         System.out.println(result);
         assertEquals(result, "ip: 127.0.0.1---create_time1: null---create_time2: 2025/08/15T20:30:01.000 [+00:00] ---port: ${port}---create_time3: 2025/08/02T10:05:01.000");
+    }
+
+    @Test
+    public void testGetVariableNames() {
+        // 普通变量，按出现顺序返回
+        assertEquals(Arrays.asList("NAME", "age", "nickName"),
+                SI.getVariableNames("${NAME}--${age}--${nickName}"));
+
+        // 默认值、日期 pattern 与两者并存时，均只取变量名（':' 后、':~' 后都不算变量名）
+        assertEquals(Arrays.asList("ID", "create_time", "create_time"),
+                SI.getVariableNames("${ID: abcd}--${create_time:~ yyyy/MM/dd}--${create_time: 2025-01-01:~ yyyyMMdd}"));
+
+        // ${} 是转义成字面量 $ 的元字符，不算变量；${nick\nName: Jack} 含换行无法匹配，不算变量
+        assertEquals(Arrays.asList("ip", "port"),
+                SI.getVariableNames("${ip}--$${port}--${}--${nick\nName: Jack}"));
+
+        // 重复变量名保留（不去重）
+        assertEquals(Arrays.asList("a", "b", "a"),
+                SI.getVariableNames("${a}-${b}-${a}"));
+
+        // 变量名不做 trim，与 $() 解析规则保持一致
+        assertEquals(Arrays.asList("", "ID1", " ID1 "),
+                SI.getVariableNames("${: empty}--${ID1: }--${ ID1 }"));
+
+        // 无占位符 / null / 空白字符串，返回空列表
+        assertEquals(Collections.emptyList(), SI.getVariableNames("no placeholder here"));
+        assertEquals(Collections.emptyList(), SI.getVariableNames(""));
+        assertEquals(Collections.emptyList(), SI.getVariableNames("   "));
+        assertEquals(Collections.emptyList(), SI.getVariableNames((CharSequence) null));
+
+        // StringBuilder 等 CharSequence 也可传入
+        assertEquals(Arrays.asList("x", "y"),
+                SI.getVariableNames(new StringBuilder("${x}${y}")));
+    }
+
+    @Test
+    public void testGetVariableNameSet() {
+        // 保序去重：保留首次出现的顺序
+        assertEquals(new LinkedHashSet<>(Arrays.asList("NAME", "age", "nickName")),
+                SI.getVariableNameSet("${NAME}-${age}-${NAME}-${nickName}-${age}"));
+
+        // 默认值、pattern、转义符、无 trim 的解析规则与原方法一致
+        assertEquals(new LinkedHashSet<>(Arrays.asList("ID", "create_time", " ID1 ")),
+                SI.getVariableNameSet("${ID: abcd}--${create_time:~ yyyy/MM/dd}--${ID: 123}--${ ID1 }--${ ID1 }--${}{key1}--${}"));
+
+        // 无占位符 / null / 空白字符串，返回空 Set
+        assertEquals(Collections.emptySet(), SI.getVariableNameSet("no placeholder here"));
+        assertEquals(Collections.emptySet(), SI.getVariableNameSet((CharSequence) null));
+        assertEquals(Collections.emptySet(), SI.getVariableNameSet("   "));
+
+        // StringBuilder 等 CharSequence 也可传入
+        assertEquals(new LinkedHashSet<>(Arrays.asList("x", "y")),
+                SI.getVariableNameSet(new StringBuilder("${x}${y}")));
     }
 
     private void throwException() {

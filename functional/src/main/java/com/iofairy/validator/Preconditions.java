@@ -679,6 +679,42 @@ public final class Preconditions {
     }
 
     /*==============================================================================
+     *******************    throw UnexpectedParameterException    *******************
+     ==============================================================================*/
+
+    /**
+     * 检测非预期的参数。expression 为 {@code true} 则抛出 {@link UnexpectedParameterException} 异常
+     *
+     * @param expression  条件表达式
+     * @param msgTemplate 信息模板
+     * @param objs        信息参数
+     * @throws UnexpectedParameterException UnexpectedParameterException
+     */
+    public static void checkUnexpectedParameter(boolean expression, String msgTemplate, Object... objs) {
+        if (expression) {
+            throw new UnexpectedParameterException(msgTemplate, objs);
+        }
+    }
+
+    /*==============================================================================
+     ********************     throw UndefinedFilterException     ********************
+     ==============================================================================*/
+
+    /**
+     * 检测过滤器（字符串插值的管道语法）是否未定义。expression 为 {@code true} 则抛出 {@link UndefinedFilterException} 异常
+     *
+     * @param expression  条件表达式
+     * @param msgTemplate 信息模板
+     * @param objs        信息参数
+     * @throws UndefinedFilterException UndefinedFilterException
+     */
+    public static void checkUndefinedFilter(boolean expression, String msgTemplate, Object... objs) {
+        if (expression) {
+            throw new UndefinedFilterException(msgTemplate, objs);
+        }
+    }
+
+    /*==============================================================================
      ********************           throw AIException           ********************
      ==============================================================================*/
 

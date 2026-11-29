@@ -38,6 +38,7 @@ English | [简体中文](./README.zh-CN.md)
   - [Multi-parameter Interpolation](#multi-parameter-interpolation)
   - [Default Values](#default-values)
   - [`${}` metachar](#-metachar)
+  - [Pipeline Syntax](#pipeline-syntax)
   - [Add-Del-Set Operations](#add-del-set-operations)
 - [📘Functional Interfaces](#functional-interfaces)
   - [Java Functional Interface Specification](#java-functional-interface-specification)
@@ -69,13 +70,13 @@ English | [简体中文](./README.zh-CN.md)
 <dependency>
   <groupId>com.iofairy</groupId>
   <artifactId>functional</artifactId>
-  <version>0.6.1</version>
+  <version>0.7.0</version>
 </dependency>
 ```
 
 ### Gradle
 ```
-implementation 'com.iofairy:functional:0.6.1'
+implementation 'com.iofairy:functional:0.7.0'
 ```
 
 
@@ -358,6 +359,74 @@ SI si = Tuple.of("zs", 123456).alias("NAME", "ID").toSI();
 // ${} will be parsed $
 String parse = si.$("${NAME}--$${ID}--$$$${ID}--${}{ID}--${}");   // output: zs--$123456--$$$123456--${ID}--$
 ```
+
+
+### Pipeline Syntax
+Chain filters inside a placeholder with the ` | ` delimiter, supporting chaining and arguments: `${name | filter1 | filter2(args)}`
+```java
+SI si = SI.of("name", "zhangsan",
+              "amount", 1234.56,
+              "date", "2026-11-29 14:30:00",
+              "phone", "13812345678");
+
+si.$("${name | upper}");                       // ZHANGSAN
+si.$("${name | upper | substr(0, 3)}");        // ZHA
+si.$("${amount | currency}");                  // ¥1,234.56
+si.$("${amount | currency('USD')}");           // $1,234.56
+si.$("${date | dt('yyyy/MM/dd HH:mm')}");      // 2026/11/29 14:30
+si.$("${phone | mask(3, 4)}");                 // 138****5678
+si.$("${name | abbr(6)}");                     // zh...n
+
+// static usage (arguments are assigned to placeholders in order)
+SI.$("${name | upper}", "zhangsan");           // ZHANGSAN
+
+// combined with default value (the default value also goes through the filter chain)
+si.$("${nickname: tom | cap}");                // Tom
+```
+
+**Built-in filters** (15, registered in the global filter table by default):
+
+| Filter | Description | Example | Output      |
+| --- | --- | --- |-------------|
+| dt(pattern) | date/time formatting (replaces the deprecated `:~ ` syntax) | ${date \| dt('yyyy/MM/dd')} | 2026/11/29  |
+| num([pattern]) | number formatting, default `#.##` | ${amount \| num('#,##0.0')} | 1,234.6     |
+| currency([code[, digits]]) | currency formatting, default `CNY`, symbols are fixed and do NOT drift with Locale | ${amount \| currency('USD')} | ¥1,235.00   |
+| url | URL encoding (UTF-8) | ${url \| url} (input: a=b&c) | a%3Db%26c   |
+| upper / lower | to uppercase / lowercase | ${name \| upper} | ZHANGSAN    |
+| trim | strips leading/trailing whitespace | ${s \| trim} (input: "  a  ") | a           |
+| cap / decap | capitalize / lowercase the first letter | ${name \| cap} | Zhangsan    |
+| substr(start[, end]) | substring, negative indexes supported, out-of-range indexes clamped | ${name \| substr(0, 3)} | zha         |
+| padLeft / padRight(length[, char]) | pad on the left / right to the given length, default space | ${name \| padLeft(10, '0')} | 00zhangsan  |
+| abbr(maxLen[, ellipsis]) | abbreviate in the middle (both head and tail visible), total length is exactly maxLen, default ellipsis `...` | ${name \| abbr(6)} | zh...n      |
+| replace(old, new) | replace all matching substrings | ${name \| replace('a', 'A')} | zhAngsAn    |
+| mask(head, tail[, char]) | mask the middle part, default `*` | ${phone \| mask(3, 4)} | 138****5678 |
+
+**Registering custom filters** (same-name override: instance-level > global-level > built-in):
+```java
+// instance-level: effective for the current instance only
+si.registerFilter("cny", (v, a) -> "¥" + v);
+si.$("${amount | cny}");        // ¥1234.56
+si.unregisterFilter("cny");     // after unregistration, the global/built-in filter of the same name takes effect again
+
+// global: effective for all SI instances
+SI.registerGlobalFilter("cny", (v, a) -> "¥" + v);
+SI.unregisterGlobalFilter("cny");
+```
+
+**Lenient vs strict mode**:
+```java
+// default: conversion failure (dt/num/currency) passes the value through as-is;
+//          unknown filters throw UndefinedFilterException
+si.setEnableFilterConvertException(true);     // strict: throw FilterConvertException on conversion failure
+si.setEnableUndefinedFilterException(false);  // lenient: skip unknown filters instead of throwing
+```
+
+**⚠️ Important notes**:
+- The ` | ` delimiter **REQUIRES spaces on both sides**: `${name|upper}` is NOT resolved as a pipeline (kept as-is)
+- `||` stands for a literal `|` (SQL-style escape), **only needed inside placeholders** (e.g. default value `${nope: A || B}` → `A | B`); a `|` in plain template text (outside placeholders) is already a plain character and needs no escaping; `\` escaping is NOT supported
+- Arguments are wrapped in **single quotes** `'...'` (zero escaping inside quotes); quotes may be omitted for bare arguments (ending at `,` or `)`); **quote escaping is NOT supported** — a single quote cannot appear inside a quoted argument
+- **Nested interpolation does NOT support pipeline syntax**: in real nested templates (e.g. `${name_${lang}}`) the `|` is a plain character; templates without real nesting still resolve pipelines even when nested mode (`setEnableNestedSI(true)`) is enabled
+- Custom conversion filters may throw `FilterConvertException` to participate in the unified lenient/strict handling
 
 
 ### Add-Del-Set Operations
