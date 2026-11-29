@@ -944,6 +944,399 @@ public class DateTime implements Temporal, Comparable<DateTime>, Serializable {
     }
 
     /**
+     * 返回当前小时的起始时刻（xx:00:00），保留原时区。
+     *
+     * @return DateTime
+     * @since 0.7.0
+     */
+    public DateTime startOfHour() {
+        return DateTime.of(zonedDateTime.withMinute(0).withSecond(0).withNano(0));
+    }
+
+    /**
+     * 返回当前小时的结束时刻（xx:59:59.999999999），保留原时区。
+     *
+     * @return DateTime
+     * @since 0.7.0
+     */
+    public DateTime endOfHour() {
+        return DateTime.of(zonedDateTime.withMinute(59).withSecond(59).withNano(LocalTime.MAX.getNano()));
+    }
+
+    /**
+     * 返回当天的起始时刻（00:00:00），保留原时区。
+     *
+     * @return DateTime
+     */
+    public DateTime startOfDay() {
+        return DateTime.of(
+                zonedDateTime.toLocalDate()
+                        .atStartOfDay(zonedDateTime.getZone())
+        );
+    }
+
+    /**
+     * 返回当天的结束时刻（23:59:59.999999999），保留原时区。
+     *
+     * @return DateTime
+     */
+    public DateTime endOfDay() {
+        return DateTime.of(
+                zonedDateTime.toLocalDate()
+                        .atTime(LocalTime.MAX)
+                        .atZone(zonedDateTime.getZone())
+        );
+    }
+
+    /**
+     * 返回当月第一天的起始时刻（00:00:00），保留原时区。
+     *
+     * @return DateTime
+     */
+    public DateTime startOfMonth() {
+        return DateTime.of(
+                zonedDateTime.withDayOfMonth(1)
+                        .toLocalDate()
+                        .atStartOfDay(zonedDateTime.getZone())
+        );
+    }
+
+    /**
+     * 返回当月最后一天的结束时刻（23:59:59.999999999），保留原时区。
+     *
+     * @return DateTime
+     */
+    public DateTime endOfMonth() {
+        return DateTime.of(
+                zonedDateTime.with(TemporalAdjusters.lastDayOfMonth())
+                        .toLocalDate()
+                        .atTime(LocalTime.MAX)
+                        .atZone(zonedDateTime.getZone())
+        );
+    }
+
+    /**
+     * 返回当年第一天的起始时刻（00:00:00），保留原时区。
+     *
+     * @return DateTime
+     */
+    public DateTime startOfYear() {
+        return DateTime.of(
+                zonedDateTime.withDayOfYear(1)
+                        .toLocalDate()
+                        .atStartOfDay(zonedDateTime.getZone())
+        );
+    }
+
+    /**
+     * 返回当年最后一天的结束时刻（23:59:59.999999999），保留原时区。
+     *
+     * @return DateTime
+     */
+    public DateTime endOfYear() {
+        return DateTime.of(
+                zonedDateTime.with(TemporalAdjusters.lastDayOfYear())
+                        .toLocalDate()
+                        .atTime(LocalTime.MAX)
+                        .atZone(zonedDateTime.getZone())
+        );
+    }
+
+    /**
+     * 返回本周第一天的起始时刻（00:00:00），保留原时区。<b>（默认每周的第一天为 星期一）</b>
+     *
+     * @return DateTime
+     * @since 0.7.0
+     */
+    public DateTime startOfWeek() {
+        return firstInThisWeek().startOfDay();
+    }
+
+    /**
+     * 返回本周第一天的起始时刻（00:00:00），保留原时区。
+     *
+     * @param firstDayOfWeek 指定每周的第一天是星期几
+     * @return DateTime
+     * @since 0.7.0
+     */
+    public DateTime startOfWeek(DayOfWeek firstDayOfWeek) {
+        return firstInThisWeek(firstDayOfWeek).startOfDay();
+    }
+
+    /**
+     * 返回本周最后一天的结束时刻（23:59:59.999999999），保留原时区。<b>（默认每周的第一天为 星期一）</b>
+     *
+     * @return DateTime
+     * @since 0.7.0
+     */
+    public DateTime endOfWeek() {
+        return lastInThisWeek().endOfDay();
+    }
+
+    /**
+     * 返回本周最后一天的结束时刻（23:59:59.999999999），保留原时区。
+     *
+     * @param firstDayOfWeek 指定每周的第一天是星期几
+     * @return DateTime
+     * @since 0.7.0
+     */
+    public DateTime endOfWeek(DayOfWeek firstDayOfWeek) {
+        return lastInThisWeek(firstDayOfWeek).endOfDay();
+    }
+
+    /* ==================================================================================
+       判断方法：当前时间是否处于某个相对时间段（基准"现在"取本实例时区的当前时间）
+       ================================================================================== */
+
+    /**
+     * 判断当前 {@code DateTime} 是否是<b>今天</b>（与本实例同时区的当前日期比较）。
+     *
+     * @return {@code true}：是今天；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isToday() {
+        return zonedDateTime.toLocalDate().equals(todayInThisZone());
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否是<b>昨天</b>（与本实例同时区的当前日期比较）。
+     *
+     * @return {@code true}：是昨天；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isYesterday() {
+        return zonedDateTime.toLocalDate().equals(todayInThisZone().minusDays(1));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否是<b>明天</b>（与本实例同时区的当前日期比较）。
+     *
+     * @return {@code true}：是明天；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isTomorrow() {
+        return zonedDateTime.toLocalDate().equals(todayInThisZone().plusDays(1));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>本周</b>（与本实例同时区的当前时间比较）。<br>
+     * <b>（默认每周的第一天为 星期一）</b>
+     *
+     * @return {@code true}：处于本周；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isThisWeek() {
+        return isThisWeek(DayOfWeek.MONDAY);
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>本周</b>（与本实例同时区的当前时间比较）。
+     *
+     * @param firstDayOfWeek 指定每周的第一天是星期几
+     * @return {@code true}：处于本周；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isThisWeek(DayOfWeek firstDayOfWeek) {
+        return weekStartOf(zonedDateTime.toLocalDate(), firstDayOfWeek)
+                .equals(weekStartOf(todayInThisZone(), firstDayOfWeek));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>上周</b>（与本实例同时区的当前时间比较）。<br>
+     * <b>（默认每周的第一天为 星期一）</b>
+     *
+     * @return {@code true}：处于上周；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isLastWeek() {
+        return isLastWeek(DayOfWeek.MONDAY);
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>上周</b>（与本实例同时区的当前时间比较）。
+     *
+     * @param firstDayOfWeek 指定每周的第一天是星期几
+     * @return {@code true}：处于上周；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isLastWeek(DayOfWeek firstDayOfWeek) {
+        return weekStartOf(zonedDateTime.toLocalDate(), firstDayOfWeek)
+                .equals(weekStartOf(todayInThisZone().minusWeeks(1), firstDayOfWeek));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>下周</b>（与本实例同时区的当前时间比较）。<br>
+     * <b>（默认每周的第一天为 星期一）</b>
+     *
+     * @return {@code true}：处于下周；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isNextWeek() {
+        return isNextWeek(DayOfWeek.MONDAY);
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>下周</b>（与本实例同时区的当前时间比较）。
+     *
+     * @param firstDayOfWeek 指定每周的第一天是星期几
+     * @return {@code true}：处于下周；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isNextWeek(DayOfWeek firstDayOfWeek) {
+        return weekStartOf(zonedDateTime.toLocalDate(), firstDayOfWeek)
+                .equals(weekStartOf(todayInThisZone().plusWeeks(1), firstDayOfWeek));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>当月</b>（与本实例同时区的当前时间比较）。
+     *
+     * @return {@code true}：处于当月；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isThisMonth() {
+        return YearMonth.from(zonedDateTime).equals(YearMonth.from(todayInThisZone()));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>上个月</b>（与本实例同时区的当前时间比较）。
+     *
+     * @return {@code true}：处于上个月；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isLastMonth() {
+        return YearMonth.from(zonedDateTime).equals(YearMonth.from(todayInThisZone()).minusMonths(1));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>下个月</b>（与本实例同时区的当前时间比较）。
+     *
+     * @return {@code true}：处于下个月；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isNextMonth() {
+        return YearMonth.from(zonedDateTime).equals(YearMonth.from(todayInThisZone()).plusMonths(1));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>当年</b>（与本实例同时区的当前时间比较）。
+     *
+     * @return {@code true}：处于当年；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isThisYear() {
+        return zonedDateTime.getYear() == todayInThisZone().getYear();
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>上一年</b>（与本实例同时区的当前时间比较）。
+     *
+     * @return {@code true}：处于上一年；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isLastYear() {
+        return zonedDateTime.getYear() == todayInThisZone().minusYears(1).getYear();
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 是否处于<b>下一年</b>（与本实例同时区的当前时间比较）。
+     *
+     * @return {@code true}：处于下一年；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isNextYear() {
+        return zonedDateTime.getYear() == todayInThisZone().plusYears(1).getYear();
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 与给定时间是否为<b>同一天</b>（比较各自时区的本地日期）。<br>
+     * <b>注：</b>两个 {@code DateTime} 时区不同但为同一时刻时，各自的本地日期可能不同。
+     *
+     * @param otherDT 给定的时间
+     * @return {@code true}：是同一天；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isSameDay(DateTime otherDT) {
+        checkNullNPE(otherDT, args("otherDT"));
+
+        return zonedDateTime.toLocalDate().equals(otherDT.zonedDateTime.toLocalDate());
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 与给定时间是否处于<b>同一周</b>（比较各自时区的本地日期）。<br>
+     * <b>（默认每周的第一天为 星期一）</b>
+     *
+     * @param otherDT 给定的时间
+     * @return {@code true}：处于同一周；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isSameWeek(DateTime otherDT) {
+        return isSameWeek(otherDT, DayOfWeek.MONDAY);
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 与给定时间是否处于<b>同一周</b>（比较各自时区的本地日期）。
+     *
+     * @param otherDT        给定的时间
+     * @param firstDayOfWeek 指定每周的第一天是星期几
+     * @return {@code true}：处于同一周；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isSameWeek(DateTime otherDT, DayOfWeek firstDayOfWeek) {
+        checkHasNullNPE(args(otherDT, firstDayOfWeek), args("otherDT", "firstDayOfWeek"));
+
+        return weekStartOf(zonedDateTime.toLocalDate(), firstDayOfWeek)
+                .equals(weekStartOf(otherDT.zonedDateTime.toLocalDate(), firstDayOfWeek));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 与给定时间是否处于<b>同一月</b>（比较各自时区的年月）。
+     *
+     * @param otherDT 给定的时间
+     * @return {@code true}：处于同一月；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isSameMonth(DateTime otherDT) {
+        checkNullNPE(otherDT, args("otherDT"));
+
+        return YearMonth.from(zonedDateTime).equals(YearMonth.from(otherDT.zonedDateTime));
+    }
+
+    /**
+     * 判断当前 {@code DateTime} 与给定时间是否处于<b>同一年</b>（比较各自时区的年份）。
+     *
+     * @param otherDT 给定的时间
+     * @return {@code true}：处于同一年；否则 {@code false}
+     * @since 0.7.0
+     */
+    public boolean isSameYear(DateTime otherDT) {
+        checkNullNPE(otherDT, args("otherDT"));
+
+        return zonedDateTime.getYear() == otherDT.zonedDateTime.getYear();
+    }
+
+    /**
+     * 获取本实例时区的当前日期。
+     *
+     * @return 本实例时区的当前日期
+     * @since 0.7.0
+     */
+    private LocalDate todayInThisZone() {
+        return ZonedDateTime.now(zonedDateTime.getZone()).toLocalDate();
+    }
+
+    /**
+     * 获取指定日期所在周的起始日（第一天）的日期。
+     *
+     * @param localDate      指定的日期
+     * @param firstDayOfWeek 指定每周的第一天是星期几
+     * @return 所在周的起始日的日期
+     * @since 0.7.0
+     */
+    private static LocalDate weekStartOf(LocalDate localDate, DayOfWeek firstDayOfWeek) {
+        return localDate.with(TemporalAdjusters.previousOrSame(firstDayOfWeek));
+    }
+
+    /**
      * 获取某个月的总天数
      *
      * @return 当前月的总天数
@@ -1167,7 +1560,7 @@ public class DateTime implements Temporal, Comparable<DateTime>, Serializable {
      *
      * @param dayIndex 本周第几天，从 1 开始（<b>1 = 周的第一天，7 = 周的最后一天</b>）
      * @return {@code dayIndex}那天的 {@code DateTime}
-     * @since 0.6.2
+     * @since 0.7.0
      */
     public DateTime dtInThisWeek(int dayIndex) {
         return dtInThisWeek(DayOfWeek.MONDAY, dayIndex);
@@ -1179,7 +1572,7 @@ public class DateTime implements Temporal, Comparable<DateTime>, Serializable {
      * @param firstDayOfWeek 指定每周的第一天是星期几
      * @param dayIndex       本周第几天，从 1 开始（<b>1 = 周的第一天，7 = 周的最后一天</b>）
      * @return {@code dayIndex}那一天的 {@code DateTime}
-     * @since 0.6.2
+     * @since 0.7.0
      */
     public DateTime dtInThisWeek(DayOfWeek firstDayOfWeek, int dayIndex) {
         checkNullNPE(firstDayOfWeek, "firstDayOfWeek");
@@ -1432,6 +1825,15 @@ public class DateTime implements Temporal, Comparable<DateTime>, Serializable {
      */
     public String formatYMDHMS() {
         return format(DateTimes.DTF_STD);
+    }
+
+    /**
+     * Formats this date-time using {@code yyyy-MM-dd} pattern
+     *
+     * @return the formatted date-time string, not null
+     */
+    public String formatYMD() {
+        return format(DateTimes.DTF_YMD);
     }
 
     /**

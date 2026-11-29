@@ -2239,6 +2239,218 @@ public class DateTimeTest {
     }
 
 
+    @Test
+    public void testStartAndEndOfHour() {
+        DateTime dateTime = DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 30, 45, 12300));
+
+        System.out.println(dateTime.startOfHour().dtDetail());
+        System.out.println(dateTime.endOfHour().dtDetail());
+        System.out.println("=======================================");
+
+        assertEquals(dateTime.startOfHour().dtDetail(), "2026-11-29 10:00:00.000000000 [Asia/Shanghai +08:00 GMT+8 周日]");
+        assertEquals(dateTime.endOfHour().dtDetail(), "2026-11-29 10:59:59.999999999 [Asia/Shanghai +08:00 GMT+8 周日]");
+        // 原对象不变（不可变类）
+        assertEquals(dateTime.dtDetail(), "2026-11-29 10:30:45.000012300 [Asia/Shanghai +08:00 GMT+8 周日]");
+    }
+
+    @Test
+    public void testStartAndEndOfWeek() {
+        // 2026-11-29 是星期日，默认周一为一周第一天：本周为 11-23（周一）~ 11-29（周日）
+        DateTime dateTime = DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 30, 45));
+
+        System.out.println(dateTime.startOfWeek().dtDetail());
+        System.out.println(dateTime.endOfWeek().dtDetail());
+        System.out.println("=======================================");
+
+        assertEquals(dateTime.startOfWeek().dtDetail(), "2026-11-23 00:00:00.000000000 [Asia/Shanghai +08:00 GMT+8 周一]");
+        assertEquals(dateTime.endOfWeek().dtDetail(), "2026-11-29 23:59:59.999999999 [Asia/Shanghai +08:00 GMT+8 周日]");
+
+        // 指定周日为一周第一天：本周为 11-29（周日）~ 12-05（周六）
+        assertEquals(dateTime.startOfWeek(DayOfWeek.SUNDAY).dtDetail(), "2026-11-29 00:00:00.000000000 [Asia/Shanghai +08:00 GMT+8 周日]");
+        assertEquals(dateTime.endOfWeek(DayOfWeek.SUNDAY).dtDetail(), "2026-12-05 23:59:59.999999999 [Asia/Shanghai +08:00 GMT+8 周六]");
+
+        // 指定周三为一周第一天：11-25（周三）~ 12-01（周二）
+        assertEquals(dateTime.startOfWeek(DayOfWeek.WEDNESDAY).dtDetail(), "2026-11-25 00:00:00.000000000 [Asia/Shanghai +08:00 GMT+8 周三]");
+        assertEquals(dateTime.endOfWeek(DayOfWeek.WEDNESDAY).dtDetail(), "2026-12-01 23:59:59.999999999 [Asia/Shanghai +08:00 GMT+8 周二]");
+    }
+
+    @Test
+    public void testIsSameDayWeekMonthYear() {
+        DateTime dateTime = DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 30, 45));
+
+        /* ---------------- isSameDay ---------------- */
+        System.out.println(dateTime.isSameDay(DateTime.of(LocalDateTime.of(2026, 11, 29, 23, 59, 59))));
+        System.out.println(dateTime.isSameDay(DateTime.of(LocalDateTime.of(2026, 11, 28, 10, 30, 45))));
+        System.out.println("=======================================");
+
+        assertTrue(dateTime.isSameDay(DateTime.of(LocalDateTime.of(2026, 11, 29, 23, 59, 59))));
+        assertTrue(dateTime.isSameDay(DateTime.of(LocalDateTime.of(2026, 11, 29, 0, 0, 0))));
+        assertFalse(dateTime.isSameDay(DateTime.of(LocalDateTime.of(2026, 11, 28, 10, 30, 45))));
+        assertFalse(dateTime.isSameDay(DateTime.of(LocalDateTime.of(2026, 11, 30, 10, 30, 45))));
+
+        // 时区语义：同一时刻、不同时区，本地日期不同则不算同一天
+        DateTime dtShanghai = DateTime.of(ZonedDateTime.of(2026, 11, 30, 1, 30, 0, 0, TZ.SHANGHAI));
+        DateTime dtUtc = DateTime.of(ZonedDateTime.of(2026, 11, 29, 17, 30, 0, 0, ZoneOffset.UTC));
+        // 上海 11-30 01:30 与 UTC 11-29 17:30 是同一时刻
+        assertEquals(dtShanghai.toEpochSecond(), dtUtc.toEpochSecond());
+        assertFalse(dtShanghai.isSameDay(dtUtc));
+        // 本地日期相同（同为 11-29）则算同一天
+        DateTime dtShanghaiSame = DateTime.of(ZonedDateTime.of(2026, 11, 29, 10, 30, 0, 0, TZ.SHANGHAI));
+        DateTime dtUtcSame = DateTime.of(ZonedDateTime.of(2026, 11, 29, 2, 30, 0, 0, ZoneOffset.UTC));
+        assertTrue(dtShanghaiSame.isSameDay(dtUtcSame));
+
+        /* ---------------- isSameWeek（默认周一为一周第一天） ---------------- */
+        // 11-23（周一）~ 11-29（周日）同属一周
+        assertTrue(dateTime.isSameWeek(DateTime.of(LocalDateTime.of(2026, 11, 28, 10, 0, 0))));
+        assertTrue(dateTime.isSameWeek(DateTime.of(LocalDateTime.of(2026, 11, 23, 10, 0, 0))));
+        assertFalse(dateTime.isSameWeek(DateTime.of(LocalDateTime.of(2026, 11, 22, 10, 0, 0))));
+        assertFalse(dateTime.isSameWeek(DateTime.of(LocalDateTime.of(2026, 11, 30, 10, 0, 0))));
+        // 指定周日为一周第一天：11-29（周日）是下周的第一天，与 11-28（周六）不再同周
+        assertFalse(dateTime.isSameWeek(DateTime.of(LocalDateTime.of(2026, 11, 28, 10, 0, 0)), DayOfWeek.SUNDAY));
+        assertTrue(dateTime.isSameWeek(DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 0, 0)), DayOfWeek.SUNDAY));
+        assertTrue(dateTime.isSameWeek(DateTime.of(LocalDateTime.of(2026, 12, 5, 10, 0, 0)), DayOfWeek.SUNDAY));
+        assertFalse(dateTime.isSameWeek(DateTime.of(LocalDateTime.of(2026, 12, 6, 10, 0, 0)), DayOfWeek.SUNDAY));
+
+        /* ---------------- isSameMonth / isSameYear ---------------- */
+        assertTrue(dateTime.isSameMonth(DateTime.of(LocalDateTime.of(2026, 11, 1, 0, 0, 0))));
+        assertTrue(dateTime.isSameMonth(DateTime.of(LocalDateTime.of(2026, 11, 30, 23, 59, 59))));
+        assertTrue(dateTime.isSameMonth(DateTime.of(LocalDateTime.of(2026, 11, 30, 23, 59, 59, 1))));
+        assertFalse(dateTime.isSameMonth(DateTime.of(LocalDateTime.of(2026, 12, 1, 0, 0, 0))));
+        assertFalse(dateTime.isSameMonth(DateTime.of(LocalDateTime.of(2025, 11, 29, 10, 30, 45))));
+
+        assertTrue(dateTime.isSameYear(DateTime.of(LocalDateTime.of(2026, 1, 1, 0, 0, 0))));
+        assertTrue(dateTime.isSameYear(DateTime.of(LocalDateTime.of(2026, 12, 31, 23, 59, 59))));
+        assertFalse(dateTime.isSameYear(DateTime.of(LocalDateTime.of(2027, 1, 1, 0, 0, 0))));
+        assertFalse(dateTime.isSameYear(DateTime.of(LocalDateTime.of(2025, 12, 31, 23, 59, 59))));
+    }
+
+    @Test
+    public void testIsSameThrow() {
+        try {
+            DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 30, 45)).isSameDay(null);
+            throwException();
+        } catch (Exception e) {
+            assertSame(e.getClass(), NullPointerException.class);
+        }
+        try {
+            DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 30, 45)).isSameWeek(null);
+            throwException();
+        } catch (Exception e) {
+            assertSame(e.getClass(), NullPointerException.class);
+        }
+        try {
+            DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 30, 45)).isSameWeek(DateTime.now(), null);
+            throwException();
+        } catch (Exception e) {
+            assertSame(e.getClass(), NullPointerException.class);
+        }
+        try {
+            DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 30, 45)).isSameMonth(null);
+            throwException();
+        } catch (Exception e) {
+            assertSame(e.getClass(), NullPointerException.class);
+        }
+        try {
+            DateTime.of(LocalDateTime.of(2026, 11, 29, 10, 30, 45)).isSameYear(null);
+            throwException();
+        } catch (Exception e) {
+            assertSame(e.getClass(), NullPointerException.class);
+        }
+    }
+
+    @Test
+    public void testIsTodayYesterdayTomorrow() {
+        DateTime now = DateTime.of(ZonedDateTime.now(TZ.DEFAULT_ZONE));
+        DateTime yesterday = now.minusDays(1);
+        DateTime tomorrow = now.plusDays(1);
+
+        System.out.println("now       : " + now.formatYMDHMS());
+        System.out.println("yesterday : " + yesterday.formatYMDHMS());
+        System.out.println("tomorrow  : " + tomorrow.formatYMDHMS());
+        System.out.println("=======================================");
+
+        assertTrue(now.isToday());
+        assertFalse(now.isYesterday());
+        assertFalse(now.isTomorrow());
+        assertTrue(yesterday.isYesterday());
+        assertFalse(yesterday.isToday());
+        assertFalse(yesterday.isTomorrow());
+        assertTrue(tomorrow.isTomorrow());
+        assertFalse(tomorrow.isToday());
+        assertFalse(tomorrow.isYesterday());
+    }
+
+    @Test
+    public void testIsThisLastNextWeek() {
+        DateTime now = DateTime.of(ZonedDateTime.now(TZ.DEFAULT_ZONE));
+        DateTime lastWeek = now.minusWeeks(1);
+        DateTime nextWeek = now.plusWeeks(1);
+
+        System.out.println("now      : " + now.formatYMDHMS());
+        System.out.println("lastWeek : " + lastWeek.formatYMDHMS());
+        System.out.println("nextWeek : " + nextWeek.formatYMDHMS());
+        System.out.println("=======================================");
+
+        assertTrue(now.isThisWeek());
+        assertFalse(now.isLastWeek());
+        assertFalse(now.isNextWeek());
+        assertTrue(lastWeek.isLastWeek());
+        assertFalse(lastWeek.isThisWeek());
+        assertFalse(lastWeek.isNextWeek());
+        assertTrue(nextWeek.isNextWeek());
+        assertFalse(nextWeek.isThisWeek());
+        assertFalse(nextWeek.isLastWeek());
+        // 自定义周起始日：恰好偏移 7 天必然落在相邻周，两种口径结论一致
+        assertTrue(lastWeek.isLastWeek(DayOfWeek.SUNDAY));
+        assertTrue(nextWeek.isNextWeek(DayOfWeek.SUNDAY));
+        assertFalse(lastWeek.isThisWeek(DayOfWeek.SUNDAY));
+    }
+
+    @Test
+    public void testIsThisLastNextMonth() {
+        DateTime now = DateTime.of(ZonedDateTime.now(TZ.DEFAULT_ZONE));
+        DateTime lastMonth = now.minusMonths(1);
+        DateTime nextMonth = now.plusMonths(1);
+
+        System.out.println("now       : " + now.formatYMDHMS());
+        System.out.println("lastMonth : " + lastMonth.formatYMDHMS());
+        System.out.println("nextMonth : " + nextMonth.formatYMDHMS());
+        System.out.println("=======================================");
+
+        assertTrue(now.isThisMonth());
+        assertFalse(now.isLastMonth());
+        assertFalse(now.isNextMonth());
+        assertTrue(lastMonth.isLastMonth());
+        assertFalse(lastMonth.isThisMonth());
+        assertFalse(lastMonth.isNextMonth());
+        assertTrue(nextMonth.isNextMonth());
+        assertFalse(nextMonth.isThisMonth());
+        assertFalse(nextMonth.isLastMonth());
+    }
+
+    @Test
+    public void testIsThisLastNextYear() {
+        DateTime now = DateTime.of(ZonedDateTime.now(TZ.DEFAULT_ZONE));
+        DateTime lastYear = now.minusYears(1);
+        DateTime nextYear = now.plusYears(1);
+
+        System.out.println("now      : " + now.formatYMDHMS());
+        System.out.println("lastYear : " + lastYear.formatYMDHMS());
+        System.out.println("nextYear : " + nextYear.formatYMDHMS());
+        System.out.println("=======================================");
+
+        assertTrue(now.isThisYear());
+        assertFalse(now.isLastYear());
+        assertFalse(now.isNextYear());
+        assertTrue(lastYear.isLastYear());
+        assertFalse(lastYear.isThisYear());
+        assertFalse(lastYear.isNextYear());
+        assertTrue(nextYear.isNextYear());
+        assertFalse(nextYear.isThisYear());
+        assertFalse(nextYear.isLastYear());
+    }
+
+
     private void throwException() {
         throw new RuntimeException();
     }
