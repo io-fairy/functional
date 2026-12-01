@@ -30,8 +30,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import static com.iofairy.validator.Preconditions.*;
-
 /**
  * Built-in filters for pipeline syntax of string interpolation.
  *
@@ -144,7 +142,9 @@ class SIFilters {
      *                                      未提供 pattern 参数时抛出
      */
     private static Object dt(Object value, List<String> args) {
-        checkUnexpectedParameter(args.isEmpty(), "The filter `dt` requires a pattern argument, e.g. ${... | dt('yyyy/MM/dd')}! ");
+        if (args.isEmpty()) {
+            throw new UnexpectedParameterException("The filter `dt` requires a pattern argument, e.g. ${... | dt('yyyy/MM/dd')}! ");
+        }
         return formatDT(value, args.get(0));
     }
 
@@ -218,7 +218,9 @@ class SIFilters {
 
         String currencyCode = args.isEmpty() ? "CNY" : args.get(0).trim().toUpperCase(Locale.ROOT);
         String symbol = CURRENCY_SYMBOLS.get(currencyCode);
-        checkUnexpectedParameter(symbol == null, "Unknown currency code `${?}` in the filter `currency`! ", currencyCode);
+        if (symbol == null) {
+            throw new UnexpectedParameterException("Unknown currency code `" + currencyCode + "` in the filter `currency`! ");
+        }
 
         int digits;
         if (args.size() >= 2) {
@@ -257,7 +259,9 @@ class SIFilters {
      *                                      未提供起始索引时抛出
      */
     private static Object substr(Object value, List<String> args) {
-        checkUnexpectedParameter(args.isEmpty(), "The filter `substr` requires at least a start argument, e.g. ${... | substr(0, 8)}! ");
+        if (args.isEmpty()) {
+            throw new UnexpectedParameterException("The filter `substr` requires at least a start argument, e.g. ${... | substr(0, 8)}! ");
+        }
         String s = value.toString();
         int start = parseIntArg(args.get(0), "substr");
         int end = args.size() >= 2 ? parseIntArg(args.get(1), "substr") : s.length();
@@ -279,7 +283,9 @@ class SIFilters {
      *                                      未提供长度参数时抛出
      */
     private static Object padLeft(Object value, List<String> args) {
-        checkUnexpectedParameter(args.isEmpty(), "The filter `padLeft` requires a length argument, e.g. ${... | padLeft(12, '0')}! ");
+        if (args.isEmpty()) {
+            throw new UnexpectedParameterException("The filter `padLeft` requires a length argument, e.g. ${... | padLeft(12, '0')}! ");
+        }
         int length = parseIntArg(args.get(0), "padLeft");
         char padChar = args.size() >= 2 ? charArg(args.get(1), "padLeft") : ' ';
         return S.padLeft(value.toString(), padChar, length);
@@ -300,7 +306,9 @@ class SIFilters {
      *                                      未提供长度参数时抛出
      */
     private static Object padRight(Object value, List<String> args) {
-        checkUnexpectedParameter(args.isEmpty(), "The filter `padRight` requires a length argument, e.g. ${... | padRight(12, '0')}! ");
+        if (args.isEmpty()) {
+            throw new UnexpectedParameterException("The filter `padRight` requires a length argument, e.g. ${... | padRight(12, '0')}! ");
+        }
         int length = parseIntArg(args.get(0), "padRight");
         char padChar = args.size() >= 2 ? charArg(args.get(1), "padRight") : ' ';
         return S.padRight(value.toString(), padChar, length);
@@ -323,8 +331,12 @@ class SIFilters {
      *                                      未提供 maxLen 参数或提供了超过 2 个参数时抛出
      */
     private static Object abbr(Object value, List<String> args) {
-        checkUnexpectedParameter(args.isEmpty(), "The filter `abbr` requires a maxLen argument, e.g. ${... | abbr(20)}! ");
-        checkUnexpectedParameter(args.size() > 2, "The filter `abbr` accepts at most 2 arguments (maxLen, ellipsis), e.g. ${... | abbr(20, '…')}! ");
+        if (args.isEmpty()) {
+            throw new UnexpectedParameterException("The filter `abbr` requires a maxLen argument, e.g. ${... | abbr(20)}! ");
+        }
+        if (args.size() > 2) {
+            throw new UnexpectedParameterException("The filter `abbr` accepts at most 2 arguments (maxLen, ellipsis), e.g. ${... | abbr(20, '…')}! ");
+        }
         if (args.size() == 1) return S.abbr(value.toString(), parseIntArg(args.get(0), "abbr"));
         return S.abbr(value.toString(), parseIntArg(args.get(0), "abbr"), args.get(1));
     }
@@ -344,7 +356,9 @@ class SIFilters {
      *                                      提供的参数少于 2 个时抛出
      */
     private static Object replace(Object value, List<String> args) {
-        checkUnexpectedParameter(args.size() < 2, "The filter `replace` requires 2 arguments, e.g. ${... | replace('a', 'b')}! ");
+        if (args.size() < 2) {
+            throw new UnexpectedParameterException("The filter `replace` requires 2 arguments, e.g. ${... | replace('a', 'b')}! ");
+        }
         return value.toString().replace(args.get(0), args.get(1));
     }
 
@@ -366,7 +380,9 @@ class SIFilters {
      *                                      提供的参数少于 2 个时抛出
      */
     private static Object mask(Object value, List<String> args) {
-        checkUnexpectedParameter(args.size() < 2, "The filter `mask` requires at least 2 arguments, e.g. ${... | mask(3, 4)}! ");
+        if (args.size() < 2) {
+            throw new UnexpectedParameterException("The filter `mask` requires at least 2 arguments, e.g. ${... | mask(3, 4)}! ");
+        }
         int headKeep = parseIntArg(args.get(0), "mask");
         int tailKeep = parseIntArg(args.get(1), "mask");
         if (args.size() >= 3) {
@@ -456,7 +472,9 @@ class SIFilters {
      *                                      参数不是一个字符时抛出
      */
     private static char charArg(String arg, String filterName) {
-        checkUnexpectedParameter(arg.length() != 1, "The argument `${?}` of the filter `${?}` must be exactly one character! ", arg, filterName);
+        if (arg.length() != 1) {
+            throw new UnexpectedParameterException("The argument `" + arg + "` of the filter `" + filterName + "` must be exactly one character! ");
+        }
         return arg.charAt(0);
     }
 

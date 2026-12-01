@@ -322,4 +322,50 @@ public class SIPipelineTest {
         assertEquals("Hello Jack", si7.$("${v}"));
     }
 
+    @Test
+    public void testNestedEdgeCases() {
+        // 未闭合的 ${ 内部又出现未闭合的 ${：整体回退为普通文本（原样保留）
+        SI si = SI.of("b", "B").setEnableNestedSI(true);
+        assertEquals("${a${b", si.$("${a${b"));
+        assertEquals("abc${", si.$("abc${"));
+        assertEquals("a}b${", si.$("a}b${"));
+
+        // 未闭合的外层 ${ 包住已闭合的内层 ${...}：外层前缀保持字面文本，内层照常插值
+        SI siY = SI.of("y", "5").setEnableNestedSI(true);
+        assertEquals("${x5z", siY.$("${x${y}z"));
+        assertEquals("${5", siY.$("${${y}"));
+        assertEquals("${a: 5", siY.$("${a: ${y}"));
+
+        // 顶层 } 是普通字符（后跟已闭合的占位符）
+        SI siV = SI.of("v", "V").setEnableNestedSI(true);
+        assertEquals("a}bV", siV.$("a}b${v}"));
+
+        // ${} 是 $ 的转义：占位符内部的 ${} 解析为 $，并参与 key 拼接
+        SI si2 = SI.of("a$b", "DOLLAR").setEnableNestedSI(true);
+        assertEquals("DOLLAR", si2.$("${a${}b}"));
+
+        // 占位符内部的 { 是普通字符（${{a} 的 key 为 "{a}"，需搭配真嵌套模板才会走嵌套解析器）
+        SI si3 = SI.of("lang", "en", "x_en", "X", "{a", "BRACE").setEnableNestedSI(true);
+        assertEquals("XBRACE", si3.$("${x_${lang}}${{a}"));
+
+        // 显式空默认值 `${a: }`：优先于缺失值策略返回空串；`${: x}` key 为空时用默认值
+        SI si4 = SI.of("lang", "en", "x_en", "X").setEnableNestedSI(true);
+        assertEquals("X", si4.$("${x_${lang}}${a: }"));
+        assertEquals("Xx", si4.$("${x_${lang}}${: x}"));
+
+        // `:` 后无空格不是默认值分隔符，整体作为变量名
+        SI si5 = SI.of("lang", "en", "x_en", "X", "a:b", "COLON").setEnableNestedSI(true);
+        assertEquals("XCOLON", si5.$("${x_${lang}}${a:b}"));
+
+        // 嵌套深度守卫：超过最大深度（64）抛出 UnexpectedParameterException，而非 StackOverflowError
+        SI siDeep = SI.of().setEnableNestedSI(true);
+        StringBuilder deep = new StringBuilder();
+        for (int i = 0; i < 65; i++) deep.append("${x");
+        assertThrows(UnexpectedParameterException.class, () -> siDeep.$(deep.toString()));
+        // 恰好在最大深度内不抛异常（深度 64 的未闭合模板整体回退为普通文本）
+        StringBuilder atLimit = new StringBuilder();
+        for (int i = 0; i < 64; i++) atLimit.append("${x");
+        assertEquals(atLimit.toString(), siDeep.$(atLimit.toString()));
+    }
+
 }

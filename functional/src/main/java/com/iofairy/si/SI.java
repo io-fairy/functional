@@ -29,7 +29,6 @@ import com.iofairy.tuple.Tuple;
 import java.util.*;
 
 import static com.iofairy.si.SIBase.*;
-import static com.iofairy.validator.Preconditions.*;
 
 /**
  * String Interpolator. <b>It's not thread-safe</b>.<br>
@@ -92,8 +91,8 @@ public class SI {
      * 是否抛出异常，当 {@link #valueMap} 中不存在指定的变量
      *
      * @deprecated 自 0.7.0 起，请使用 {@link #undefinedVariablePolicy}。字段保留以兼容旧代码：
-     *             当 {@link #undefinedVariablePolicy} 未显式设置（为 {@code null}）且本字段为 {@code true} 时，
-     *             视为 {@link UndefinedVariablePolicy#EXCEPTION} 策略。
+     * 当 {@link #undefinedVariablePolicy} 未显式设置（为 {@code null}）且本字段为 {@code true} 时，
+     * 视为 {@link UndefinedVariablePolicy#EXCEPTION} 策略。
      */
     @Deprecated
     private boolean enableUndefinedVariableException = false;
@@ -867,7 +866,7 @@ public class SI {
      * 解析最终生效的变量未定义处理策略。
      *
      * @return 最终生效的 {@link UndefinedVariablePolicy}（实例级显式设置优先，
-     *         其次兼容老开关 {@code enableUndefinedVariableException}，否则为全局策略）
+     * 其次兼容老开关 {@code enableUndefinedVariableException}，否则为全局策略）
      */
     private UndefinedVariablePolicy effectiveUndefinedVariablePolicy() {
         if (undefinedVariablePolicy != null) return undefinedVariablePolicy;
@@ -901,7 +900,10 @@ public class SI {
      * @since 0.7.0
      */
     public SI registerFilter(String name, SIFilter filter) {
-        checkUnexpectedParameter(S.isBlank(name) || filter == null, "The `name` and `filter` of the filter to be registered must not be null or empty! ");
+        if (S.isBlank(name) || filter == null) {
+            throw new UnexpectedParameterException("The `name` and `filter` of the filter to be registered must not be null or empty! ");
+        }
+
         instanceFilters.put(name, filter);
         return this;
     }
@@ -932,7 +934,9 @@ public class SI {
      * @since 0.7.0
      */
     public static void registerGlobalFilter(String name, SIFilter filter) {
-        checkUnexpectedParameter(S.isBlank(name) || filter == null, "The `name` and `filter` of the filter to be registered must not be null or empty! ");
+        if (S.isBlank(name) || filter == null) {
+            throw new UnexpectedParameterException("The `name` and `filter` of the filter to be registered must not be null or empty! ");
+        }
         globalFilters.put(name, filter);
     }
 
@@ -1080,7 +1084,9 @@ public class SI {
             SIFilter filter = instanceFilters.get(spec.name);
             if (filter == null) filter = globalFilters.get(spec.name);
             if (filter == null) {
-                checkUndefinedFilter(strictFilter, "Cannot resolve filter `${filterName}` in \"${sourceString}\". ", spec.name, sourceString);
+                if (strictFilter) {
+                    throw new UndefinedFilterException("Cannot resolve filter `" + spec.name + "` in \"" + sourceString + "\". ");
+                }
                 continue;
             }
             try {
@@ -1113,7 +1119,9 @@ public class SI {
         for (FilterSpec spec : filters) {
             SIFilter filter = globalFilters.get(spec.name);
             if (filter == null) {
-                checkUndefinedFilter(globalEnableUndefinedFilterException, "Cannot resolve filter `${filterName}` in \"${sourceString}\". ", spec.name, sourceString);
+                if (globalEnableUndefinedFilterException) {
+                    throw new UndefinedFilterException("Cannot resolve filter `" + spec.name + "` in \"" + sourceString + "\". ");
+                }
                 continue;
             }
             try {
