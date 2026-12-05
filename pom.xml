@@ -6,11 +6,12 @@
 
     <groupId>com.iofairy</groupId>
     <artifactId>functional-parent</artifactId>
-    <version>0.7.0</version>
+    <version>0.7.1</version>
 
     <modules>
         <module>functional</module>
         <module>functional-tests</module>
+        <module>functional-examples</module>
     </modules>
 
 
@@ -65,6 +66,7 @@
                     <publishingServerId>central</publishingServerId>
                     <excludeArtifacts>
                         <excludeArtifact>functional-tests</excludeArtifact>
+                        <excludeArtifact>functional-examples</excludeArtifact>
                     </excludeArtifacts>
                 </configuration>
             </plugin>

@@ -5,21 +5,18 @@
     <parent>
         <artifactId>functional-parent</artifactId>
         <groupId>com.iofairy</groupId>
-        <version>0.7.0</version>
+        <version>0.7.1</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>functional-tests</artifactId>
-
-    <properties>
-        <functional.version>0.7.0</functional.version>
-    </properties>
+    <name>Functional Tests</name>
 
     <dependencies>
         <dependency>
             <groupId>com.iofairy</groupId>
             <artifactId>functional</artifactId>
-            <version>${functional.version}</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

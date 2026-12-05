@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>functional-parent</artifactId>
+        <groupId>com.iofairy</groupId>
+        <version>0.7.1</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>functional-examples</artifactId>
+    <packaging>jar</packaging>
+    <name>Functional Examples</name>
+    <description>Runnable examples for the functional library. Not published to Maven Central.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.iofairy</groupId>
+            <artifactId>functional</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- JMH 微基准测试：bench 包下的 *Bench 类使用 -->
+        <dependency>
+            <groupId>org.openjdk.jmh</groupId>
+            <artifactId>jmh-core</artifactId>
+            <version>1.37</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjdk.jmh</groupId>
+            <artifactId>jmh-generator-annprocess</artifactId>
+            <version>1.37</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <encoding>${project.build.sourceEncoding}</encoding>
+                    <!-- 覆盖父 POM 的 release=8（MRJAR 双编译用） -->
+                    <release>9</release>
+                    <showWarnings>true</showWarnings>
+                    <skip>true</skip>
+                    <!-- 显式声明 JMH 注解处理器（JPMS 模块路径编译下，javac 不会从依赖里自动发现处理器） -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.openjdk.jmh</groupId>
+                            <artifactId>jmh-generator-annprocess</artifactId>
+                            <version>1.37</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+                <!--
+                    示例模块无需 MR-JAR 双编译：禁用父 POM 继承的 base-compile（release=8 重编译），
+                    仅保留 default-compile（release=9，编译 module-info）
+                -->
+                <executions>
+                    <execution>
+                        <id>base-compile</id>
+                        <phase>none</phase>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <artifactId>maven-install-plugin</artifactId>
+                <version>2.5.2</version>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <artifactId>maven-deploy-plugin</artifactId>
+                <version>2.8.2</version>
+                <configuration>
+                    <!-- 示例模块不发布 -->
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <artifactId>maven-gpg-plugin</artifactId>
+                <version>1.6</version>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+
+            <!-- 每个示例类均可通过以下方式单独运行：
+                 mvn -pl functional-examples -am exec:java -Dexec.mainClass=com.iofairy.example.os.OSDemo -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <classpathScope>runtime</classpathScope>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
