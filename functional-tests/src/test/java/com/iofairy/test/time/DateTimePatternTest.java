@@ -1,7 +1,6 @@
 package com.iofairy.test.time;
 
 import com.iofairy.time.DateTimePattern;
-import com.iofairy.time.Stopwatch;
 import com.iofairy.tcf.Try;
 import com.iofairy.top.G;
 import org.junit.jupiter.api.Test;
@@ -773,29 +772,5 @@ public class DateTimePatternTest {
         return G.toString(ldt);
     }
 
-
-    @Test
-    public void testCostTime() {
-        Try.sleep(1000);
-
-        int times = 5000000;
-
-        Stopwatch stopwatch = Stopwatch.run();
-
-        for (int i = 0; i < times; i++) {
-            String fm = DateTimePattern.forSDF("2020-01-2 06:6:06");
-        }
-
-        System.out.println(times + " times cost forSDF: " + stopwatch.elapsedLastStringAndMark()); // 692.688(毫秒)
-        for (int i = 0; i < times; i++) {
-            String fm = DateTimePattern.forDTF("2020-01-2 06:6:06");
-        }
-        System.out.println(times + " times cost forDTF: " + stopwatch.elapsedLastStringAndMark()); // 654.059(毫秒)
-        for (int i = 0; i < times; i++) {
-            String fm = DateTimePattern.forSDF("2020-01-2 06:6:06");
-        }
-        System.out.println(times + " times cost forSDF: " + stopwatch.elapsedLastString()); // 571.825(毫秒)
-        stopwatch.stop();
-    }
 
 }

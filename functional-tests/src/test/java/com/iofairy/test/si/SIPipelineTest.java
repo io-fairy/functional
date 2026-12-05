@@ -1,4 +1,4 @@
-package com.iofairy.test;
+package com.iofairy.test.si;
 
 import com.iofairy.except.UndefinedFilterException;
 import com.iofairy.except.UnexpectedParameterException;
@@ -16,7 +16,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class SIPipelineTest {
 
-    /** 每个测试结束后，重置全局配置，避免全局开关相互污染 */
+    /**
+     * 每个测试结束后，重置全局配置，避免全局开关相互污染
+     */
     @AfterEach
     public void resetGlobalConfig() {
         SI.setGlobalEnableUndefinedFilterException(true);
@@ -307,7 +309,7 @@ public class SIPipelineTest {
 
         // 嵌套值 + 真嵌套模板组合（原嵌套路径不受降级影响）
         SI si4 = SI.of("pre", "PSUF", "lang", "en", "pre_en", "PSUF")
-                   .setEnableSIInVariables(true).setEnableSIInValues(true);
+                .setEnableSIInVariables(true).setEnableSIInValues(true);
         assertEquals("PSUF", si4.$("${pre_${lang}}"));
         assertEquals("PSUF", si4.$("${nope_${lang}: ${pre}}"));
 

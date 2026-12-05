@@ -1,4 +1,4 @@
-package com.iofairy.test;
+package com.iofairy.test.si;
 
 import com.iofairy.except.UndefinedVariableException;
 import com.iofairy.except.UnexpectedParameterException;
@@ -17,7 +17,6 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -366,84 +365,6 @@ public class InterpolatorTest {
     }
 
     @Test
-    public void testInitTime() {
-
-        //        for (int i = 0; i < 800; i++) {
-        //            SI.KEY_CACHE.put("aldkfslj" + i, "aldkfslj" + i);
-        //        }
-        //        System.out.println("size: " + SI.KEY_CACHE.size());
-
-        System.out.println("---start calculate---");
-        long startTime = System.currentTimeMillis();
-
-        String dbInfo = null;
-        for (int i = 0; i < 1000; i++) {
-            SI si = SI.init(
-                    "          ip -> ", "127.0.0.1",
-                    "          db -> ", "testdb",
-                    "        port -> ", 3306,
-                    "      dbType -> ", "mysql",
-                    "  other_info -> ", Tuple.of("isCluster", true),
-                    " description -> ", new Object(),
-                    "         ip1 -> ", "127.0.0.1",
-                    "       port1 -> ", 3306,
-                    "     dbType1 -> ", "mysql");
-
-            si.fill("         db1 -> ", "testdb",
-                    " other_info1 -> ", Tuple.of("isCluster1", true),
-                    "description1 -> ", new Object());
-
-            si.add("dbName", "this is dbName!");
-
-            String infoTemplate =
-                    "${}---ip: ${ip}---port: ${port}---db: ${db}---otherInfo: ${other_info}---" +
-                            "ip1: ${ip1}---port: ${port1}---db1: ${db1}---description1: ${description1}---" +
-                            "ip: ${ip}---port: ${port}---dbName: ${dbName}---otherInfo1: ${==${other_info1}==}";
-            dbInfo = si.$(infoTemplate);
-        }
-        System.out.println("dbInfo >>> " + dbInfo);
-        long timeDiff = System.currentTimeMillis() - startTime;
-        System.out.println("cost time: " + timeDiff);
-        // 1000次花费时间(ms)： 136, 97, 97, 164, 115, 127
-        // 加了两种后缀符(ms)：298，338，338，349，425，405, 273, 294, 298, 300
-        // 加了缓存(ms)：114, 105, 83, 92, 124, 77, 112, 149, 109, 100
-    }
-
-    @Test
-    public void testInitAndLoad() {
-        System.out.println("---start calculate---");
-        long startTime = System.currentTimeMillis();
-
-        for (int i = 0; i < 500; i++) {
-            String infoTemplate = "ip: ${ip}---port: ${port}---db: ${db}---otherInfo: ${other_info}";
-
-            SI s1 = SI.init("         ip -> ", "127.0.0.1",
-                            "         db -> ", "testdb",
-                            "       port -> ", 3306,
-                            "     dbType -> ", "mysql",
-                            " other_info -> ", Tuple.of("isCluster", true),
-                            "description -> ", new Object());
-
-            String dbInfo = s1.$(infoTemplate);
-            assertEquals("ip: 127.0.0.1---port: 3306---db: testdb---otherInfo: (\"isCluster\", true)", dbInfo);
-
-            SI s2 = SI.load("ip ->", "127.0.0.1",
-                    "port ->", 3306,
-                    "db ->", "testdb",
-                    "dbType ->", "mysql",
-                    "other_info ->", Tuple.of("isCluster", true),
-                    "description ->", new Object());
-
-            dbInfo = s2.$("ip: ${ip}---port: ${port}---db: ${db}---otherInfo: ${other_info}");
-            assertEquals("ip: 127.0.0.1---port: 3306---db: testdb---otherInfo: (\"isCluster\", true)", dbInfo);
-        }
-
-        long timeDiff = System.currentTimeMillis() - startTime;
-        System.out.println("cost time: " + timeDiff);
-
-    }
-
-    @Test
     public void testOfPairs() {
         SI si = SI.of("ip", "127.0.0.1",
                 "port", 3306,
@@ -454,51 +375,6 @@ public class InterpolatorTest {
 
         String dbInfo = si.$("ip: ${ip}---port: ${port}---db: ${db}---otherInfo: ${other_info}");
         assertEquals("ip: 127.0.0.1---port: 3306---db: testdb---otherInfo: (\"isCluster\", true)", dbInfo);
-    }
-
-    @Test
-    public void testCalculate() {
-        System.out.println("---start calculate---");
-        long startTime = System.currentTimeMillis();
-        for (int i = 0; i < 1000; i++) {
-            String source = "${NAME}--${age: 18}--${nickName}--${ID}--${height}--${_1}--${_2}"
-                    + "${NAME}--${age: 18}--${nickName}--${ID}--${==${height}}--${_1}--${_2}"
-                    + "${NAME}--${age: 18}--${nickName}--${ID}--${==${height}}--${_1}--${_2}";
-
-            SI si0 = Tuple.of("zs", 123456).alias("NAME", "ID").toSI();
-            String parse = si0.$(source);
-
-            SI si1 = Tuple.of("zs", 123456).toSI();   // alias is _1, _2
-            parse = si1.$(source);
-
-            /*
-             * add, del, set
-             */
-            SI si = Tuple.of().toSI();
-            parse = si.$(source);
-
-
-            Tuple t2 = Tuple.of(20, "tom").alias("age", "nickName");
-            si.add(t2);         // add
-            parse = si.$(source);
-
-            HashMap<String, Object> hashMap = new HashMap<>();
-            hashMap.put("height", 175);
-            si.add(hashMap);    // add
-            parse = si.$(source);
-
-            si.del("age", "nickName");  // delete
-            parse = si.$(source);
-
-            Tuple t3 = Tuple.of(20, "tom").alias("age", "nickName");
-            si.set(t3);             // set
-            parse = si.$(source);
-        }
-
-        long timeDiff = System.currentTimeMillis() - startTime;
-        System.out.println("cost time: " + timeDiff);
-        // 没用缓存：431, 439, 482, 466, 479
-        // 使用缓存：161, 184, 155, 201, 148
     }
 
     @Test

@@ -1,4 +1,4 @@
-package com.iofairy.test;
+package com.iofairy.test.si;
 
 import com.iofairy.except.UndefinedVariableException;
 import com.iofairy.si.SI;
