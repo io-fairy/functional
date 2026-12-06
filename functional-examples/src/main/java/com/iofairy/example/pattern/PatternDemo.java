@@ -148,7 +148,7 @@ public class PatternDemo {
         System.out.println("match((String) null): " + res1);
 
         String res2 = match(s)
-                .when(in(null),                 v -> "contains null value")
+                .when(in((String) null),        v -> "contains null value")
                 .when(in("a", "b", null, "c"),  v -> "multi-value contains null")
                 .when("abcd",                   v -> "is not null")
                 .orElse(                        v -> "other value");
