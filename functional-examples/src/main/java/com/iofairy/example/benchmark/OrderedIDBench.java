@@ -25,9 +25,8 @@ import org.openjdk.jmh.runner.options.OptionsBuilder;
 import java.util.concurrent.TimeUnit;
 
 /**
- * JMH micro-benchmark for ordered ID generation ({@code com.iofairy.id} package),
- * migrated from the 100-million loop in {@code OrderedIDTest#testOrderedIDPerformance}. <br>
- * 有序 ID 生成微基准测试（迁移自 OrderedIDTest 中的 1 亿次循环用例）。
+ * JMH micro-benchmark for ordered ID generation ({@code com.iofairy.id} package). <br>
+ * 有序 ID 生成微基准测试。
  *
  * <p>Quick run (single class): <pre>
  * mvn -pl functional-examples -am exec:java -Dexec.mainClass=com.iofairy.example.bench.OrderedIDBench -Dgpg.skip=true

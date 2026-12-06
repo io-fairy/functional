@@ -146,7 +146,7 @@ public class StringExtractor {
      * 文本累积在 {@link TokenSink} 中，仅在结构性边界（<code>${</code>、<code>}</code>、<code>: </code>）
      * 才 flush 为完整字符串，不逐字符创建 String。<br>
      * 未闭合的 <code>${</code> 优雅降级：<code>${</code> 与其内部内容拍平还原为普通文本
-     * （已闭合的内层占位符保留），与旧版回退行为完全一致。
+     * （已闭合的内层占位符保留）。
      *
      * @param source     原字符串
      * @param pos        解析起始位置

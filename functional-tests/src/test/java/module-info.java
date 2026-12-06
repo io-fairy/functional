@@ -19,11 +19,16 @@
 module functional.test {
     requires iofairy.functional;
     requires org.junit.jupiter.api;
+    requires org.junit.jupiter.params;
     requires java.sql;
 
     exports com.iofairy.test to org.junit.platform.commons;
     exports com.iofairy.test.nullpattern to org.junit.platform.commons;
     exports com.iofairy.test.time to org.junit.platform.commons;
     exports com.iofairy.test.si to org.junit.platform.commons;
+    opens com.iofairy.test.si to org.junit.platform.commons;
+    opens com.iofairy.test.time to org.junit.platform.commons;
+    opens com.iofairy.test to org.junit.platform.commons;
+    opens com.iofairy.test.nullpattern to org.junit.platform.commons;
 
 }

@@ -33,9 +33,8 @@ import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
- * JMH micro-benchmarks for string interpolation ({@code com.iofairy.si} package),
- * migrated from the timing loops in {@code InterpolatorTest}. <br>
- * 模插值微基准测试（迁移自 InterpolatorTest 中的计时用例）。
+ * JMH micro-benchmarks for string interpolation ({@code com.iofairy.si} package). <br>
+ * 模插值微基准测试。
  *
  * <p>Quick run (single class): <pre>
  * mvn -pl functional-examples -am exec:java -Dexec.mainClass=com.iofairy.example.bench.SIBench -Dgpg.skip=true

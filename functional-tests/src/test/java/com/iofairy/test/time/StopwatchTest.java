@@ -2,347 +2,267 @@ package com.iofairy.test.time;
 
 import com.iofairy.time.Stopwatch;
 import com.iofairy.tcf.Try;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
-import static java.util.concurrent.TimeUnit.*;
+import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
+ * {@link Stopwatch} 秒表的测试：mark 生命周期（create/run、start、mark、stop、reset、clearMarks）、
+ * elapsed 系列 API、状态与参数校验。
+ * <p>
+ * <p>
+ * 说明：sleep 时长仅用于制造 elapsed 时间差，所有断言只涉及 mark 名称与结构，
+ * 与具体时长无关，故整体缩短（原累计 ~10s → ~3s）且断言语义不变。
+ *
  * @author GG
- * @version 1.0
+ * @version 2.0
  */
+@DisplayName("Stopwatch：秒表 mark 生命周期 / elapsed / 状态与参数校验")
 public class StopwatchTest {
 
-    @Test
-    public void testStopwatch() {
-        Stopwatch stopwatch = Stopwatch.create();
-        stopwatchPrint(stopwatch);
-        assertEquals(stopwatch.getMarks().toString(), "{}");
-        stopwatch.clearMarks();
-        stopwatchPrint(stopwatch);
-        assertEquals(stopwatch.getMarks().toString(), "{}");
-        System.out.println("==================start=================");
-        stopwatch.start();
-        stopwatchPrint(stopwatch);
-        assertEquals(stopwatch.getMarks().toString(), "{0=START}");
-
-        Try.sleep(100);
-        System.out.println("===============================sleep(100)=============================");
-        stopwatchPrint(stopwatch);
-        stopwatch.mark();       // 1=MARK1
-        assertEquals(stopwatch.getMarks().toString(), "{0=START, 1=MARK1}");
-
-        Try.sleep(150);
-        System.out.println("===============================sleep(150)=============================");
-        stopwatch.mark("a");    // 2=a
-        assertEquals(stopwatch.getMarks().toString(), "{0=START, 1=MARK1, 2=a}");
-
-        Stopwatch.Elapsed elapsed = stopwatch.elapsed("MARK1", 0);
-        elapsedPrint(elapsed);
-
-        Try.sleep(1500);
-        System.out.println("===============================sleep(1500)=============================");
-        stopwatch.mark("b");
-        stopwatch.mark();
-        assertEquals(stopwatch.getMarks().toString(), "{0=START, 1=MARK1, 2=a, 3=b, 4=MARK4}");
-
-        elapsed = stopwatch.elapsed("a", 2);
-        elapsedPrint(elapsed);
-        elapsed = stopwatch.elapsed(4, 1);
-        elapsedPrint(elapsed);
-        stopwatchPrint(stopwatch);
-        System.out.println("==================reset1=================");
-        stopwatch.reset();
-        assertEquals(stopwatch.getMarks().toString(), "{0=START}");
-        stopwatchPrint(stopwatch);
-
-        Try.sleep(100);
-        System.out.println("===============================sleep(100)=============================");
-        stopwatch.clearMarks();
-        assertEquals(stopwatch.getMarks().toString(), "{0=START}");
-        stopwatchPrint(stopwatch);
-
-        Try.sleep(1800);
-        System.out.println("===============================sleep(1800)=============================");
-        stopwatch.mark("1");
-        Try.sleep(160);
-        System.out.println("===============================sleep(160)=============================");
-        stopwatchPrint(stopwatch);
-        System.out.println("==================stop1=================");
-        stopwatch.stop();
-        assertEquals(stopwatch.getMarks().toString(), "{0=START, 1=1, 2=STOP}");
-        stopwatchPrint(stopwatch);
-        Try.sleep(180);
-        System.out.println("===============================sleep(180)=============================");
-        stopwatchPrint(stopwatch);
-        System.out.println("==================reset2=================");
-        stopwatch.reset();
-        assertEquals(stopwatch.getMarks().toString(), "{0=START}");
-        stopwatchPrint(stopwatch);
-        System.out.println("==================stop2=================");
-        stopwatch.stop();
-        stopwatch.clearMarks();
-        stopwatchPrint(stopwatch);
-        assertEquals(stopwatch.getMarks().toString(), "{0=START, 1=STOP}");
-    }
-
-    @Test
-    public void testStopwatch1() {
-        Stopwatch stopwatch = Stopwatch.run();
-        System.out.println(stopwatch.getMarks());
-        System.out.println("===================sleep(100)===================");
-        Try.sleep(100);
-        System.out.println("elapsed: " + stopwatch.elapsedExact(SECONDS) + "---" + stopwatch);
-        System.out.println("elapsedLast: " + stopwatch.elapsedLastExact(SECONDS) + "---" + stopwatch.elapsedLastString());
-        stopwatch.mark();
-        System.out.println(stopwatch.getMarks());
-        System.out.println("===================sleep(150)===================");
-        Try.sleep(150);
-        System.out.println("elapsed: " + stopwatch.elapsedExact(SECONDS) + "---" + stopwatch);
-        System.out.println("elapsedLast: " + stopwatch.elapsedLastExact(SECONDS) + "---" + stopwatch.elapsedLastString());
-        stopwatch.mark();
-        System.out.println(stopwatch.getMarks());
-        System.out.println("===================sleep(260)===================");
-        Try.sleep(260);
-        System.out.println("elapsed: " + stopwatch.elapsedExact(SECONDS) + "---" + stopwatch);
-        System.out.println("elapsedLast: " + stopwatch.elapsedLastExact(SECONDS) + "---" + stopwatch.elapsedLastString());
-        System.out.println("===================stop()===================");
-        stopwatch.stop();
-        System.out.println(stopwatch.getMarks());
-        System.out.println("elapsed: " + stopwatch.elapsedExact(SECONDS) + "---" + stopwatch);
-        System.out.println("elapsedLast: " + stopwatch.elapsedLastExact(SECONDS) + "---" + stopwatch.elapsedLastString());
-        System.out.println("===================sleep(150)===================");
-        Try.sleep(150);
-        System.out.println(stopwatch.getMarks());
-        System.out.println("elapsed: " + stopwatch.elapsedExact(SECONDS) + "---" + stopwatch);
-        System.out.println("elapsedLast: " + stopwatch.elapsedLastExact(SECONDS) + "---" + stopwatch.elapsedLastString());
-        System.out.println("============================================================");
-        Stopwatch.Elapsed elapsed = stopwatch.elapsed("STOP", 1);
-        System.out.println("Stopwatch.Elapsed: " + elapsed.elapsedExact(SECONDS) + "---" + elapsed + "---" + elapsed.toFullString());
-        elapsed = stopwatch.elapsed(1, "STOP");
-        System.out.println("Stopwatch.Elapsed: " + elapsed.elapsedExact(SECONDS) + "---" + elapsed + "---" + elapsed.toFullString());
-        elapsed = stopwatch.elapsed(0, 2);
-        System.out.println("Stopwatch.Elapsed: " + elapsed.elapsedExact(SECONDS) + "---" + elapsed + "---" + elapsed.toFullString());
-        System.out.println("============================================================");
-        stopwatch.reset();
-        System.out.println(stopwatch.getMarks());
-        stopwatch.mark();
-        System.out.println(stopwatch.getMarks());
-    }
-
-    @Test
-    public void testStopwatch2() {
-        Stopwatch stopwatch = Stopwatch.create();
-        stopwatchPrint(stopwatch);
-        String marks = stopwatch.getMarks().toString();
-        System.out.println(marks);
-        assertEquals(marks, "{}");
-        stopwatch.clearMarks();
-        stopwatchPrint(stopwatch);
-
-        marks = stopwatch.getMarks().toString();
-        System.out.println(marks);
-
-        assertEquals(marks, "{}");
-        System.out.println("==================start=================");
-        stopwatch.start();
-
-        Try.sleep(115);
-        System.out.println("===============================sleep(115)=============================");
-        System.out.println(stopwatch.elapsedLastAndMark().toMillis());
-
-        marks = stopwatch.getMarks().toString();
-        System.out.println("sleep(115): " + marks);
-        assertEquals(marks, "{0=START, 1=MARK1}");
-
-        Try.sleep(1200);
-        System.out.println("===============================sleep(1200)=============================");
-        System.out.println(stopwatch.elapsedLastAndMark(MILLISECONDS));
-
-        marks = stopwatch.getMarks().toString();
-        System.out.println("sleep(1200): " + marks);
-        assertEquals(marks, "{0=START, 1=MARK1, 2=MARK2}");
-
-        Try.sleep(150);
-        System.out.println("===============================sleep(150)=============================");
-        System.out.println(stopwatch.elapsedLastExactAndMark(SECONDS));
-
-        marks = stopwatch.getMarks().toString();
-        System.out.println("sleep(150): " + marks);
-        assertEquals(marks, "{0=START, 1=MARK1, 2=MARK2, 3=MARK3}");
-
-        Try.sleep(200);
-        System.out.println("===============================sleep(200)=============================");
-        System.out.println(stopwatch.elapsedLastStringAndMark());
-
-        marks = stopwatch.getMarks().toString();
-        System.out.println("sleep(200): " + marks);
-        assertEquals(marks, "{0=START, 1=MARK1, 2=MARK2, 3=MARK3, 4=MARK4}");
-
-        Stopwatch.Elapsed elapsed = stopwatch.elapsed("MARK1", 0);
-        elapsedPrint(elapsed);
-
-        Try.sleep(1500);
-        System.out.println("===============================sleep(1500)=============================");
-        stopwatch.mark("b");
-        stopwatch.mark();
-
-        marks = stopwatch.getMarks().toString();
-        System.out.println("sleep(1500): " + marks);
-        assertEquals(marks, "{0=START, 1=MARK1, 2=MARK2, 3=MARK3, 4=MARK4, 5=b, 6=MARK6}");
-
-        elapsed = stopwatch.elapsed(4, 1);
-        elapsedPrint(elapsed);
-
-        try {
-            elapsed = stopwatch.elapsed("a", 2);
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalArgumentException.class);
-            assertEquals(e.getMessage(), "Not found for this mark point [a]. ");
-        }
-
-    }
-
-
-    private static void elapsedPrint(Stopwatch.Elapsed elapsed) {
-        System.out.println("===============elapsedPrint===============");
-        System.out.println("elapsed.elapsed(MILLISECONDS): " + elapsed.elapsed(MILLISECONDS));
-        System.out.println("elapsed.elapsedExact(MILLISECONDS): " + elapsed.elapsedExact(MILLISECONDS));
-        System.out.println("elapsed.elapsed().toMillis(): " + elapsed.elapsed().toMillis());
-        System.out.println("elapsed: " + elapsed);
-        System.out.println("elapsed.toFullString(): " + elapsed.toFullString());
-        System.out.println("=============================================");
-    }
-
-    private static void stopwatchPrint(Stopwatch stopwatch) {
-        System.out.println("===============stopwatchPrint===============");
-        System.out.println("stopwatch.elapsed(MILLISECONDS): " + stopwatch.elapsed(MILLISECONDS));
-        System.out.println("stopwatch.elapsedExact(SECONDS): " + stopwatch.elapsedExact(SECONDS));
-        System.out.println("stopwatch.elapsed().toMillis(): " + stopwatch.elapsed().toMillis());
-        System.out.println("stopwatch: " + stopwatch);
-        System.out.println("stopwatch.elapsedLast(MILLISECONDS): " + stopwatch.elapsedLast(MILLISECONDS));
-        System.out.println("stopwatch.elapsedLastExact(MILLISECONDS): " + stopwatch.elapsedLastExact(MILLISECONDS));
-        System.out.println("stopwatch.elapsedLast().toMillis(): " + stopwatch.elapsedLast().toMillis());
-        System.out.println("stopwatch.elapsedlastString(): " + stopwatch.elapsedLastString());
-        System.out.println("stopwatch.getMarks(): " + stopwatch.getMarks());
-        System.out.println("stopwatch.isRunning(): " + stopwatch.isRunning()
-                + "---stopwatch.getElapsedNanos(): " + stopwatch.getElapsedNanos()
-                + "---stopwatch.getStartTick(): " + stopwatch.getStartTick()
-                + "---stopwatch.getStopTick(): " + stopwatch.getStopTick()
-                + "---stopwatch.getLastMarkTick(): " + stopwatch.getLastMarkTick()
-                + "---stopwatch.getMarkIndex(): " + stopwatch.getMarkIndex()
+    static Stream<Arguments> invalidArgsCases() {
+        String reservedMsg = "The words 'START' and 'STOP' and ('MARK1', 'MARK2', 'MARK3', 'MARKn' ...) are reserved and can't be used. ";
+        String typesMsg = "The types of parameters `from` and `to` must be either [String] or [Integer]! ";
+        return Stream.of(
+                Arguments.of("mark 保留字 start", (Consumer<Stopwatch>) sw -> sw.mark("start"),
+                        IllegalArgumentException.class, reservedMsg),
+                Arguments.of("mark 保留字 stop", (Consumer<Stopwatch>) sw -> sw.mark("stop"),
+                        IllegalArgumentException.class, reservedMsg),
+                Arguments.of("mark 保留字 mark0", (Consumer<Stopwatch>) sw -> sw.mark("mark0"),
+                        IllegalArgumentException.class, reservedMsg),
+                Arguments.of("mark null", (Consumer<Stopwatch>) sw -> sw.mark(null),
+                        NullPointerException.class, "The parameter `name` must be non-null! "),
+                Arguments.of("elapsed 参数类型混合", (Consumer<Stopwatch>) sw -> sw.elapsed("mark0", new Object()),
+                        IllegalArgumentException.class, typesMsg),
+                Arguments.of("elapsed null + 其他类型", (Consumer<Stopwatch>) sw -> sw.elapsed(null, new Object()),
+                        IllegalArgumentException.class, typesMsg),
+                Arguments.of("elapsed 不存在的 mark 点", (Consumer<Stopwatch>) sw -> sw.elapsed(3, "a"),
+                        IllegalArgumentException.class, "Not found for this mark point [3]. ")
         );
-        System.out.println("=============================================");
     }
 
-    @Test
-    public void testCheckArgument() {
-        Stopwatch stopwatch = Stopwatch.create().start();
+    @Nested
+    @DisplayName("mark 生命周期与 elapsed")
+    class Lifecycle {
 
-        try {
+        @Test
+        @DisplayName("create → start → mark(n) → stop → reset → clearMarks → stop 的完整生命周期")
+        public void testStopwatch() {
+            Stopwatch stopwatch = Stopwatch.create();
+            assertEquals("{}", stopwatch.getMarks().toString());
+            stopwatch.clearMarks();
+            assertEquals("{}", stopwatch.getMarks().toString());
+
             stopwatch.start();
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalStateException.class);
-            assertEquals(e.getMessage(), "This stopwatch is already running! ");
-        }
-        try {
-            stopwatch.stop();
-            stopwatch.stop();
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalStateException.class);
-            assertEquals(e.getMessage(), "This stopwatch is already stopped! ");
-        }
-        try {
+            assertEquals("{0=START}", stopwatch.getMarks().toString());
+
+            Try.sleep(60);
+            stopwatch.mark();       // 1=MARK1
+            assertEquals("{0=START, 1=MARK1}", stopwatch.getMarks().toString());
+
+            Try.sleep(80);
+            stopwatch.mark("a");    // 2=a
+            assertEquals("{0=START, 1=MARK1, 2=a}", stopwatch.getMarks().toString());
+
+            /* elapsed(from, to) 无方向性：adjustFromTo 会在 from 晚于 to 时对调，结果恒为非负 */
+            Stopwatch.Elapsed elapsed = stopwatch.elapsed("MARK1", 0);
+            assertTrue(elapsed.elapsedExact(MILLISECONDS) >= 55);
+
+            Try.sleep(300);
+            stopwatch.mark("b");
             stopwatch.mark();
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalStateException.class);
-            assertEquals(e.getMessage(), "This stopwatch is already stopped! ");
+            assertEquals("{0=START, 1=MARK1, 2=a, 3=b, 4=MARK4}", stopwatch.getMarks().toString());
+
+            /* 同一标记点的两种寻址方式（名称/索引）：耗时为 0 */
+            elapsed = stopwatch.elapsed("a", 2);
+            assertEquals(0, elapsed.elapsed(MILLISECONDS));
+            /* MARK1 → MARK4：覆盖 sleep(80)+sleep(300) */
+            elapsed = stopwatch.elapsed(4, 1);
+            assertTrue(elapsed.elapsedExact(MILLISECONDS) >= 375);
+
+            stopwatch.reset();
+            assertEquals("{0=START}", stopwatch.getMarks().toString());
+
+            Try.sleep(60);
+            stopwatch.clearMarks();
+            assertEquals("{0=START}", stopwatch.getMarks().toString());
+
+            Try.sleep(300);
+            stopwatch.mark("1");
+            Try.sleep(60);
+            stopwatch.stop();
+            assertEquals("{0=START, 1=1, 2=STOP}", stopwatch.getMarks().toString());
+
+            Try.sleep(60);
+            stopwatch.reset();
+            assertEquals("{0=START}", stopwatch.getMarks().toString());
+
+            stopwatch.stop();
+            stopwatch.clearMarks();
+            assertEquals("{0=START, 1=STOP}", stopwatch.getMarks().toString());
         }
 
-        stopwatch.start();
+        @Test
+        @DisplayName("run → mark ×2 → stop：elapsed 系列在 stop 后保持稳定")
+        public void testStopwatch1() {
+            Stopwatch stopwatch = Stopwatch.run();
+            assertEquals("{0=START}", stopwatch.getMarks().toString());
 
-        try {
-            stopwatch.mark("start");
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalArgumentException.class);
-            assertEquals(e.getMessage(), "The words 'START' and 'STOP' and ('MARK1', 'MARK2', 'MARK3', 'MARKn' ...) are reserved and can't be used. ");
+            Try.sleep(100);
+            /* elapsedLast = 离上次标记点所经过的时间（当前段），必须在 mark 之前查询 */
+            assertTrue(stopwatch.elapsedLastExact(MILLISECONDS) >= 95);
+            stopwatch.mark();
+            assertEquals("{0=START, 1=MARK1}", stopwatch.getMarks().toString());
+
+            Try.sleep(120);
+            assertTrue(stopwatch.elapsedLastExact(MILLISECONDS) >= 115);
+            stopwatch.mark();
+            assertEquals("{0=START, 1=MARK1, 2=MARK2}", stopwatch.getMarks().toString());
+
+            Try.sleep(200);
+            stopwatch.stop();
+            assertEquals("{0=START, 1=MARK1, 2=MARK2, 3=STOP}", stopwatch.getMarks().toString());
+            double elapsedAfterStop = stopwatch.elapsedExact(MILLISECONDS);
+            assertTrue(elapsedAfterStop >= 405);
+
+            /* stop 后时间不再增长 */
+            Try.sleep(100);
+            assertEquals(elapsedAfterStop, stopwatch.elapsedExact(MILLISECONDS), 0.0);
+
+            /* STOP 与 MARK1 之间的耗时（≥120+200） */
+            Stopwatch.Elapsed elapsed = stopwatch.elapsed("STOP", 1);
+            assertTrue(elapsed.elapsedExact(MILLISECONDS) >= 305);
+            /* 方向对调后耗时不变（adjustFromTo 对调语义） */
+            assertEquals(elapsed.elapsedNanos, stopwatch.elapsed(1, "STOP").elapsedNanos);
+            /* START 与 MARK2 之间的耗时（≥100+120） */
+            elapsed = stopwatch.elapsed(0, 2);
+            assertTrue(elapsed.elapsedExact(MILLISECONDS) >= 205);
+
+            stopwatch.reset();
+            assertEquals("{0=START}", stopwatch.getMarks().toString());
+            stopwatch.mark();
+            assertEquals("{0=START, 1=MARK1}", stopwatch.getMarks().toString());
         }
-        try {
-            stopwatch.mark("stop");
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalArgumentException.class);
-            assertEquals(e.getMessage(), "The words 'START' and 'STOP' and ('MARK1', 'MARK2', 'MARK3', 'MARKn' ...) are reserved and can't be used. ");
-        }
-        try {
-            stopwatch.mark("mark0");
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalArgumentException.class);
-            assertEquals(e.getMessage(), "The words 'START' and 'STOP' and ('MARK1', 'MARK2', 'MARK3', 'MARKn' ...) are reserved and can't be used. ");
-        }
-        try {
-            stopwatch.mark(null);
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), NullPointerException.class);
-            assertEquals(e.getMessage(), "The parameter `name` must be non-null! ");
-        }
-        try {
-            stopwatch.elapsed("mark0", new Object());
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalArgumentException.class);
-            assertEquals(e.getMessage(), "The types of parameters `from` and `to` must be either [String] or [Integer]! ");
-        }
-        try {
-            stopwatch.elapsed(null, new Object());
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalArgumentException.class);
-            assertEquals(e.getMessage(), "The types of parameters `from` and `to` must be either [String] or [Integer]! ");
-        }
-        try {
-            stopwatch.elapsed(3, "a");
-            throwException();
-        } catch (Exception e) {
-            assertSame(e.getClass(), IllegalArgumentException.class);
-            assertEquals(e.getMessage(), "Not found for this mark point [3]. ");
+
+        @Test
+        @DisplayName("elapsedLastAndMark 系列 ×4 重载 + 不存在的 mark 点抛 IAE")
+        public void testStopwatch2() {
+            Stopwatch stopwatch = Stopwatch.create();
+            assertEquals("{}", stopwatch.getMarks().toString());
+            stopwatch.clearMarks();
+            assertEquals("{}", stopwatch.getMarks().toString());
+
+            stopwatch.start();
+
+            /* *AndMark 系列返回值 = 离上次标记点所经过的时间，随后打新标记 */
+            Try.sleep(115);
+            long lastMillis = stopwatch.elapsedLastAndMark(MILLISECONDS);
+            assertEquals("{0=START, 1=MARK1}", stopwatch.getMarks().toString());
+            assertTrue(lastMillis >= 110);
+
+            Try.sleep(250);
+            assertTrue(stopwatch.elapsedLastAndMark(MILLISECONDS) >= 245);
+            assertEquals("{0=START, 1=MARK1, 2=MARK2}", stopwatch.getMarks().toString());
+
+            Try.sleep(60);
+            assertTrue(stopwatch.elapsedLastExactAndMark(SECONDS) >= 0.05);
+            assertEquals("{0=START, 1=MARK1, 2=MARK2, 3=MARK3}", stopwatch.getMarks().toString());
+
+            Try.sleep(60);
+            assertFalse(stopwatch.elapsedLastStringAndMark().isEmpty());
+            assertEquals("{0=START, 1=MARK1, 2=MARK2, 3=MARK3, 4=MARK4}", stopwatch.getMarks().toString());
+
+            Stopwatch.Elapsed elapsed = stopwatch.elapsed("MARK1", 0);
+            assertTrue(elapsed.elapsedExact(MILLISECONDS) >= 110);
+
+            Try.sleep(300);
+            stopwatch.mark("b");
+            stopwatch.mark();
+            assertEquals("{0=START, 1=MARK1, 2=MARK2, 3=MARK3, 4=MARK4, 5=b, 6=MARK6}", stopwatch.getMarks().toString());
+
+            elapsed = stopwatch.elapsed(4, 1);
+            assertTrue(elapsed.elapsedExact(MILLISECONDS) >= 60);
+
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> stopwatch.elapsed("a", 2));
+            assertEquals("Not found for this mark point [a]. ", e.getMessage());
         }
     }
 
-    @Test
-    public void testElapsedLastMap() {
-        Map<String, String> elapsedLastMap = new LinkedHashMap<>();
-        Stopwatch sw = Stopwatch.run();
-        try {
-            Try.sleep(300);
+    @Nested
+    @DisplayName("状态与参数校验")
+    class StateValidation {
+
+        @Test
+        @DisplayName("状态机校验：running 时重复 start / stopped 后 stop 与 mark")
+        public void testCheckArgument() {
+            Stopwatch stopwatch = Stopwatch.create().start();
+
+            IllegalStateException e = assertThrows(IllegalStateException.class, stopwatch::start);
+            assertEquals("This stopwatch is already running! ", e.getMessage());
+
+            stopwatch.stop();
+            e = assertThrows(IllegalStateException.class, stopwatch::stop);
+            assertEquals("This stopwatch is already stopped! ", e.getMessage());
+
+            e = assertThrows(IllegalStateException.class, stopwatch::mark);
+            assertEquals("This stopwatch is already stopped! ", e.getMessage());
+        }
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @MethodSource("com.iofairy.test.time.StopwatchTest#invalidArgsCases")
+        @DisplayName("running 状态下的参数校验：保留字 / null / 类型混合 / 不存在的 mark 点")
+        public void testCheckArgument1(String label, Consumer<Stopwatch> action, Class<? extends Exception> type, String expectedMsg) {
+            Stopwatch stopwatch = Stopwatch.create().start();
+            Exception e = assertThrows(type, () -> action.accept(stopwatch));
+            assertEquals(expectedMsg, e.getMessage(), label);
+        }
+    }
+
+    @Nested
+    @DisplayName("业务耗时记录（elapsedLastStringAndMark）")
+    class ElapsedLastMap {
+
+        /**
+         * 原 testElapsedLastMap 为纯打印展示；此处改为结构断言：
+         * 三段业务耗时依次记录（时长递增），stop 后 marks 含全部标记。
+         */
+        @Test
+        @DisplayName("三段业务耗时依次记录，stop 后 marks 完整")
+        public void testElapsedLastMap() {
+            Map<String, String> elapsedLastMap = new LinkedHashMap<>();
+            Stopwatch sw = Stopwatch.run();
+
+            Try.sleep(80);
             elapsedLastMap.put("Business 1", sw.elapsedLastStringAndMark());
-            Try.sleep(620);
+            Try.sleep(150);
             elapsedLastMap.put("Business 2", sw.elapsedLastStringAndMark());
-            Try.sleep(1200);
+            Try.sleep(300);
             elapsedLastMap.put("Business 3", sw.elapsedLastStringAndMark());
 
             sw.stop();
-        } finally {
-            System.out.println("{");
-            for (Map.Entry<String, String> map : elapsedLastMap.entrySet()) {
-                System.out.println("\t\"" + map.getKey() + "\"" + " : " + map.getValue());
+
+            assertEquals(3, elapsedLastMap.size());
+            assertTrue(elapsedLastMap.containsKey("Business 1"));
+            assertTrue(elapsedLastMap.containsKey("Business 2"));
+            assertTrue(elapsedLastMap.containsKey("Business 3"));
+            for (Map.Entry<String, String> entry : elapsedLastMap.entrySet()) {
+                assertNotNull(entry.getValue());
+                assertFalse(entry.getValue().isEmpty());
             }
-            System.out.println("}");
+            assertEquals("{0=START, 1=MARK1, 2=MARK2, 3=MARK3, 4=STOP}", sw.getMarks().toString());
         }
-
     }
 
-    private void throwException() {
-        throw new RuntimeException();
-    }
 }
