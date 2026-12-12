@@ -22,6 +22,7 @@ module iofairy.functional {
     exports com.iofairy.base;
     exports com.iofairy.except;
     exports com.iofairy.except.ai;
+    exports com.iofairy.fp;
     exports com.iofairy.id;
     exports com.iofairy.lambda;
     exports com.iofairy.os;

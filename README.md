@@ -70,13 +70,13 @@ English | [简体中文](./README.zh-CN.md)
 <dependency>
   <groupId>com.iofairy</groupId>
   <artifactId>functional</artifactId>
-  <version>0.7.1</version>
+  <version>0.7.2</version>
 </dependency>
 ```
 
 ### Gradle
 ```
-implementation 'com.iofairy:functional:0.7.1'
+implementation 'com.iofairy:functional:0.7.2'
 ```
 
 
